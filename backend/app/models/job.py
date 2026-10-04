@@ -39,8 +39,23 @@ class Job(Base):
     )
     salary_min: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
     salary_max: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
+    salary_currency: Mapped[str] = mapped_column(
+        String(10),
+        default="USD",
+        server_default="USD",
+        nullable=False
+    )
     skills: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
+    benefits: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
+    requirements: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    responsibilities: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    qualifications: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    application_deadline: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False, index=True)
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False, index=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

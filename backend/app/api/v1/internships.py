@@ -2,7 +2,7 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_active_user
+from app.api.dependencies import get_current_active_user, get_optional_current_user
 from app.database.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
@@ -13,7 +13,28 @@ router = APIRouter(prefix="/internships", tags=["Internships"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 ActiveUser = Annotated[User, Depends(get_current_active_user)]
+OptionalUser = Annotated[Optional[User], Depends(get_optional_current_user)]
 
+
+def check_internship_ownership_or_admin(current_user: User, internship_company_id: int):
+    """Enforces that a user is an administrator or a recruiter of the internship's company."""
+    if current_user.role == UserRole.ADMIN:
+        return
+    if current_user.role != UserRole.RECRUITER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operation restricted to recruiters or administrators.",
+        )
+    if current_user.company_id != internship_company_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot modify an internship belonging to another company.",
+        )
+
+
+# ==============================================================================
+# Public Internship Listings
+# ==============================================================================
 
 @router.get(
     "",
@@ -25,7 +46,8 @@ def list_internships(
     db: DbSession,
     location: Optional[str] = Query(default=None, description="Filter by location (substring match)"),
     internship_type: Optional[str] = Query(default=None, description="Filter by type (e.g. FULL_TIME, PART_TIME, REMOTE)"),
-    is_active: Optional[bool] = Query(default=None, description="Filter active/inactive listings"),
+    is_active: Optional[bool] = Query(default=True, description="Filter active/inactive listings (defaults to True for public)"),
+    is_published: Optional[bool] = Query(default=True, description="Filter published listings (defaults to True for public)"),
     company_id: Optional[int] = Query(default=None, description="Filter by employer company ID"),
     page: int = Query(default=1, ge=1, description="Page number"),
     page_size: int = Query(default=10, ge=1, le=100, description="Items per page"),
@@ -35,6 +57,7 @@ def list_internships(
         location=location,
         internship_type=internship_type,
         is_active=is_active,
+        is_published=is_published,
         company_id=company_id,
         page=page,
         page_size=page_size,
@@ -47,55 +70,134 @@ def list_internships(
     )
 
 
+# ==============================================================================
+# Recruiter Company Postings (Declared before /{internship_id})
+# ==============================================================================
+
+@router.get(
+    "/my-company",
+    response_model=PaginatedResponse[InternshipResponse],
+    summary="List my company's internships (Recruiter)",
+    description="Retrieve all internships (draft, published, active, inactive) posted by the authenticated recruiter's company.",
+)
+def list_my_company_internships(
+    current_user: ActiveUser,
+    db: DbSession,
+    page: int = Query(default=1, ge=1, description="Page number"),
+    page_size: int = Query(default=20, ge=1, le=100, description="Items per page"),
+) -> PaginatedResponse[InternshipResponse]:
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only recruiters or administrators can view company postings.",
+        )
+    if not current_user.company_id and current_user.role == UserRole.RECRUITER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Recruiter is not associated with any company.",
+        )
+
+    items, total = internship_service.get_by_company(
+        db, company_id=current_user.company_id, page=page, page_size=page_size
+    )
+    return PaginatedResponse.create(
+        items=[InternshipResponse.model_validate(i) for i in items],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+# ==============================================================================
+# Internship Details by ID
+# ==============================================================================
+
 @router.get(
     "/{internship_id}",
     response_model=InternshipResponse,
-    summary="Get internship by ID (Public)",
+    summary="Get internship by ID (Public / Recruiter)",
     description="Retrieve specific internship program by unique identifier.",
 )
-def get_internship(internship_id: int, db: DbSession) -> InternshipResponse:
+def get_internship(
+    internship_id: int, current_user: OptionalUser, db: DbSession
+) -> InternshipResponse:
     internship = internship_service.get_by_id(db, internship_id=internship_id)
     if not internship:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Internship with ID {internship_id} not found.",
         )
+
+    is_publicly_visible = internship.is_active and internship.is_published
+
+    if not is_publicly_visible:
+        if not current_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Internship with ID {internship_id} not found.",
+            )
+        if current_user.role == UserRole.ADMIN:
+            pass
+        elif (
+            current_user.role == UserRole.RECRUITER
+            and current_user.company_id == internship.company_id
+        ):
+            pass
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Internship with ID {internship_id} not found.",
+            )
+
     return InternshipResponse.model_validate(internship)
 
+
+# ==============================================================================
+# Internship Mutation Endpoints
+# ==============================================================================
 
 @router.post(
     "",
     response_model=InternshipResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create internship posting (Recruiter/Admin)",
-    description="Publish a new internship cohort for the recruiter's affiliated company.",
+    description="Publish a new internship cohort. Company ID is securely derived for authenticated recruiters.",
 )
 def create_internship(
     internship_in: InternshipCreate,
     current_user: ActiveUser,
     db: DbSession,
 ) -> InternshipResponse:
-    # Role check
     if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only recruiters or administrators can post internships.",
         )
 
-    # Recruiter company authorization check
     if current_user.role == UserRole.RECRUITER:
         if not current_user.company_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Recruiter must be affiliated with a company to post internships.",
             )
-        if current_user.company_id != internship_in.company_id:
+        if internship_in.company_id is not None and internship_in.company_id != current_user.company_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Cannot post internships for a company other than your affiliated company.",
             )
+        target_company_id = current_user.company_id
+    else:
+        if internship_in.company_id:
+            target_company_id = internship_in.company_id
+        elif current_user.company_id:
+            target_company_id = current_user.company_id
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="company_id must be provided for internship creation.",
+            )
 
-    internship = internship_service.create(db, internship_in=internship_in)
+    internship = internship_service.create(db, internship_in=internship_in, company_id=target_company_id)
     return InternshipResponse.model_validate(internship)
 
 
@@ -118,19 +220,120 @@ def update_internship(
             detail=f"Internship with ID {internship_id} not found.",
         )
 
-    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Insufficient permissions to modify internships.",
-        )
-    if current_user.role == UserRole.RECRUITER:
-        if current_user.company_id != internship.company_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot modify an internship belonging to another company.",
-            )
-
+    check_internship_ownership_or_admin(current_user, internship.company_id)
     updated = internship_service.update(db, internship=internship, internship_in=internship_in)
+    return InternshipResponse.model_validate(updated)
+
+
+@router.patch(
+    "/{internship_id}",
+    response_model=InternshipResponse,
+    summary="Partial update internship posting (Recruiter/Admin)",
+    description="Partially update fields on an existing internship posting.",
+)
+def patch_internship(
+    internship_id: int,
+    internship_in: InternshipUpdate,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> InternshipResponse:
+    return update_internship(
+        internship_id=internship_id,
+        internship_in=internship_in,
+        current_user=current_user,
+        db=db,
+    )
+
+
+@router.post(
+    "/{internship_id}/publish",
+    response_model=InternshipResponse,
+    summary="Publish internship posting (Recruiter/Admin)",
+    description="Make a draft internship listing publicly visible.",
+)
+def publish_internship(
+    internship_id: int,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> InternshipResponse:
+    internship = internship_service.get_by_id(db, internship_id=internship_id)
+    if not internship:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Internship with ID {internship_id} not found.",
+        )
+
+    check_internship_ownership_or_admin(current_user, internship.company_id)
+    updated = internship_service.set_published_status(db, internship=internship, is_published=True)
+    return InternshipResponse.model_validate(updated)
+
+
+@router.post(
+    "/{internship_id}/unpublish",
+    response_model=InternshipResponse,
+    summary="Unpublish internship posting (Recruiter/Admin)",
+    description="Move an active internship listing back to draft status.",
+)
+def unpublish_internship(
+    internship_id: int,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> InternshipResponse:
+    internship = internship_service.get_by_id(db, internship_id=internship_id)
+    if not internship:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Internship with ID {internship_id} not found.",
+        )
+
+    check_internship_ownership_or_admin(current_user, internship.company_id)
+    updated = internship_service.set_published_status(db, internship=internship, is_published=False)
+    return InternshipResponse.model_validate(updated)
+
+
+@router.post(
+    "/{internship_id}/activate",
+    response_model=InternshipResponse,
+    summary="Activate internship posting (Recruiter/Admin)",
+    description="Reopen a closed or paused internship program.",
+)
+def activate_internship(
+    internship_id: int,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> InternshipResponse:
+    internship = internship_service.get_by_id(db, internship_id=internship_id)
+    if not internship:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Internship with ID {internship_id} not found.",
+        )
+
+    check_internship_ownership_or_admin(current_user, internship.company_id)
+    updated = internship_service.set_active_status(db, internship=internship, is_active=True)
+    return InternshipResponse.model_validate(updated)
+
+
+@router.post(
+    "/{internship_id}/deactivate",
+    response_model=InternshipResponse,
+    summary="Deactivate internship posting (Recruiter/Admin)",
+    description="Close or archive an internship program.",
+)
+def deactivate_internship(
+    internship_id: int,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> InternshipResponse:
+    internship = internship_service.get_by_id(db, internship_id=internship_id)
+    if not internship:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Internship with ID {internship_id} not found.",
+        )
+
+    check_internship_ownership_or_admin(current_user, internship.company_id)
+    updated = internship_service.set_active_status(db, internship=internship, is_active=False)
     return InternshipResponse.model_validate(updated)
 
 
@@ -138,7 +341,7 @@ def update_internship(
     "/{internship_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete internship posting (Recruiter/Admin)",
-    description="Remove an internship cohort listing by ID.",
+    description="Permanently remove an internship cohort listing by ID.",
 )
 def delete_internship(
     internship_id: int,
@@ -152,17 +355,6 @@ def delete_internship(
             detail=f"Internship with ID {internship_id} not found.",
         )
 
-    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Insufficient permissions to delete internships.",
-        )
-    if current_user.role == UserRole.RECRUITER:
-        if current_user.company_id != internship.company_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot delete an internship belonging to another company.",
-            )
-
+    check_internship_ownership_or_admin(current_user, internship.company_id)
     internship_service.delete(db, internship=internship)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

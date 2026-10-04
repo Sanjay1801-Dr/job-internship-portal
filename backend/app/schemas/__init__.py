@@ -11,8 +11,24 @@ from app.schemas.company import (
     CompanyCompletionResponse,
     CompanySummaryResponse,
 )
-from app.schemas.job import JobBase, JobCreate, JobRead, JobUpdate, JobResponse
-from app.schemas.internship import InternshipBase, InternshipCreate, InternshipRead, InternshipUpdate, InternshipResponse
+from app.schemas.job import (
+    JobBase,
+    JobCreate,
+    JobRead,
+    JobUpdate,
+    JobResponse,
+    JobPublicResponse,
+    JobRecruiterResponse,
+)
+from app.schemas.internship import (
+    InternshipBase,
+    InternshipCreate,
+    InternshipRead,
+    InternshipUpdate,
+    InternshipResponse,
+    InternshipPublicResponse,
+    InternshipRecruiterResponse,
+)
 from app.schemas.resume import ResumeBase, ResumeCreate, ResumeRead, ResumeUpdate
 from app.schemas.saved_job import SavedJobBase, SavedJobCreate, SavedJobRead
 from app.schemas.application import ApplicationBase, ApplicationCreate, ApplicationRead, ApplicationUpdate, ApplicationStatus
@@ -63,11 +79,15 @@ __all__ = [
     "JobRead",
     "JobUpdate",
     "JobResponse",
+    "JobPublicResponse",
+    "JobRecruiterResponse",
     "InternshipBase",
     "InternshipCreate",
     "InternshipRead",
     "InternshipUpdate",
     "InternshipResponse",
+    "InternshipPublicResponse",
+    "InternshipRecruiterResponse",
     "ResumeBase",
     "ResumeCreate",
     "ResumeRead",

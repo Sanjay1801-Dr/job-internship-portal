@@ -286,4 +286,64 @@ job-internship-portal/
 - **Automated Test Suite**:
   - **68 unit and integration tests passing** covering all public, recruiter, admin, validation, completion, and cross-company isolation rules.
 
+### Phase 7 — Job & Internship Posting Module
+- **Phase 7 Goal**: Job & Internship Posting Module.
+- **Data Model Enhancements**:
+  - `Job`:
+    - Extended fields: `requirements` (Text), `responsibilities` (Text), `qualifications` (Text), `salary_currency` (String default "USD"), `benefits` (JSON), `application_deadline` (DateTime tz-aware), `is_published` (Boolean indexed default True).
+    - Existing fields retained: `id`, `company_id` (FK), `title`, `description`, `location`, `employment_type`, `experience_level`, `salary_min`, `salary_max`, `skills`, `is_active`, `created_at`, `updated_at`.
+  - `Internship`:
+    - Extended fields: `requirements` (Text), `responsibilities` (Text), `stipend_currency` (String default "USD"), `start_date` (DateTime tz-aware), `application_deadline` (DateTime tz-aware), `is_published` (Boolean indexed default True).
+    - Existing fields retained: `id`, `company_id` (FK), `title`, `description`, `location`, `duration`, `stipend`, `skills`, `internship_type`, `is_active`, `created_at`, `updated_at`.
+- **Posting Lifecycle & Public Visibility Rules**:
+  - **DRAFT** (`is_published=False`):
+    - Visible and editable only by the posting company's recruiters and platform admins.
+    - Completely sequestered from public listings and unauthenticated candidate searches.
+  - **PUBLISHED & ACTIVE** (`is_published=True` and `is_active=True`):
+    - Discoverable on public portal views (`/jobs`, `/internships`) and detail views.
+    - Full transparency with nested employer summary (`CompanySummaryNested`).
+  - **CLOSED / INACTIVE** (`is_active=False`):
+    - Hidden from active candidate listings.
+    - Accessible by company recruiters for archival, performance analysis, or reactivating.
+- **Recruiter Authorization & Company Isolation**:
+  - Strict ownership validation enforced at service and API boundary: `current_user.company_id == posting.company_id`.
+  - `company_id` is automatically derived from the authenticated recruiter's session—never trusted from arbitrary client request payloads.
+  - Recruiters without an affiliated company are rejected with `HTTP 403 Forbidden`.
+  - Recruiters attempting to mutate (edit, publish, unpublish, activate, deactivate, delete) another company's posting receive `HTTP 403 Forbidden`.
+  - Platform administrators have global management access.
+  - Jobseekers attempting to mutate postings receive `HTTP 403 Forbidden`.
+- **Validation Rules**:
+  - Job: `title` and `description` required; `salary_min >= 0`, `salary_max >= 0`, and `salary_max >= salary_min` enforced via Pydantic validators.
+  - Internship: `title`, `description`, and `duration` required; negative stipend amounts strictly rejected.
+- **RESTful Endpoints**:
+  - Jobs (`/api/v1/jobs`):
+    - `GET /api/v1/jobs` (Public, paginated, filtered to published + active)
+    - `GET /api/v1/jobs/{job_id}` (Public if published + active; recruiter/admin access if draft/inactive)
+    - `GET /api/v1/jobs/my-company` (Recruiter listings for affiliated company)
+    - `POST /api/v1/jobs` (Recruiter create with automatic company derivation)
+    - `PUT /api/v1/jobs/{job_id}` & `PATCH /api/v1/jobs/{job_id}` (Recruiter update own posting)
+    - `POST /api/v1/jobs/{job_id}/publish` & `POST /api/v1/jobs/{job_id}/unpublish`
+    - `POST /api/v1/jobs/{job_id}/activate` & `POST /api/v1/jobs/{job_id}/deactivate`
+    - `DELETE /api/v1/jobs/{job_id}` (Recruiter delete own posting)
+  - Internships (`/api/v1/internships`):
+    - `GET /api/v1/internships` (Public, paginated, published + active)
+    - `GET /api/v1/internships/{internship_id}` (Public / Role-aware detail)
+    - `GET /api/v1/internships/my-company` (Recruiter cohort listings)
+    - `POST /api/v1/internships` (Recruiter create with automatic company derivation)
+    - `PUT /api/v1/internships/{internship_id}` & `PATCH /api/v1/internships/{internship_id}`
+    - `POST /api/v1/internships/{internship_id}/publish` & `POST /api/v1/internships/{internship_id}/unpublish`
+    - `POST /api/v1/internships/{internship_id}/activate` & `POST /api/v1/internships/{internship_id}/deactivate`
+    - `DELETE /api/v1/internships/{internship_id}` (Recruiter delete own internship)
+- **Alembic Database Migration**:
+  - Revision `d9f2a81b3c4e_add_job_internship_posting_fields.py` chained on `c8e19f2a4b3d`.
+- **Frontend Architecture**:
+  - `/recruiter/jobs`: Full recruiter management dashboard with modal creation/editing form, live publication toggle, activation toggle, deletion confirmation, and status indicators.
+  - `/recruiter/internships`: Full recruiter cohort management dashboard with modal form, lifecycle toggles, and duration/stipend cards.
+  - `/jobs` & `/jobs/:jobId`: Live candidate career opening directory and full job detail view with compensation badges, responsibilities, requirements, and hiring company summary.
+  - `/internships` & `/internships/:internshipId`: Live candidate student opportunities directory and detail view.
+  - Modular UI widgets: `PostingStatusBadge`, `JobForm`, `InternshipForm`.
+- **Automated Test Suite**:
+  - **77 unit and integration tests passing** covering job & internship visibility, lifecycle transitions, cross-company isolation, input validation, role permissions, and admin access.
+
+
 

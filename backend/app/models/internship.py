@@ -26,14 +26,25 @@ class Internship(Base):
     location: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     duration: Mapped[str] = mapped_column(String(100), nullable=False)  # e.g., "12 Weeks", "3 Months"
     stipend: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # e.g., "$45/hr", "Paid"
+    stipend_currency: Mapped[str] = mapped_column(
+        String(10),
+        default="USD",
+        server_default="USD",
+        nullable=False
+    )
     skills: Mapped[Optional[List[str]]] = mapped_column(JSON, nullable=True)
+    requirements: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    responsibilities: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    start_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    application_deadline: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     internship_type: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
         default="FULL_TIME",
         index=True
     )  # e.g., FULL_TIME, PART_TIME, REMOTE, HYBRID
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False, index=True)
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False, index=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

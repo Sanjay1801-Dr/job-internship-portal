@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 6 Completed
+## 🚀 Current Development Status: Phase 7 Completed
 
-This repository represents the completed **PHASE 6 — Recruiter & Company Module**:
+This repository represents the completed **PHASE 7 — Job & Internship Posting Module**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -73,7 +73,15 @@ This repository represents the completed **PHASE 6 — Recruiter & Company Modul
 - [x] Implemented recruiter automatic organization linking upon company creation and cross-company isolation (Phase 6).
 - [x] Created public companies directory (`/companies`), public company view (`/company/:id`), and recruiter management dashboard (`/recruiter/company`) (Phase 6).
 - [x] Built modular frontend components: `CompanyHeader`, `CompanyForm`, `CompanyCompletion`, `CompanyOverview`, and `CompanySocialLinks` (Phase 6).
-- [x] Expanded test suite to **68 automated unit, integration, and security tests** with 100% pass rate (Phase 6).
+- [x] Extended `Job` and `Internship` models with `requirements`, `responsibilities`, `qualifications`, `salary_currency`, `benefits`, `application_deadline`, `is_published`, `stipend_currency`, `start_date` (Phase 7).
+- [x] Created database migration `d9f2a81b3c4e_add_job_internship_posting_fields.py` with index on `is_published` (Phase 7).
+- [x] Built full posting REST API for `/api/v1/jobs` and `/api/v1/internships` with public pagination and recruiter lifecycle management (`publish`, `unpublish`, `activate`, `deactivate`, `PUT`, `PATCH`, `DELETE`) (Phase 7).
+- [x] Enforced strict recruiter ownership: recruiters only create/modify postings for `current_user.company_id` (Phase 7).
+- [x] Protected public endpoints: candidates and unauthenticated users see only active and published postings; drafts/closed postings are strictly sequestered (Phase 7).
+- [x] Implemented strict salary validation (`salary_min >= 0`, `salary_max >= salary_min`) and negative stipend prevention (Phase 7).
+- [x] Built recruiter management views: `/recruiter/jobs` and `/recruiter/internships` with live CRUD forms and lifecycle badges (Phase 7).
+- [x] Upgraded public portal views: `/jobs`, `/jobs/:jobId`, `/internships`, `/internships/:internshipId` connected to live APIs (Phase 7).
+- [x] Expanded test suite to **77 automated unit, integration, security, and edge-case tests** with 100% pass rate (Phase 7).
 
 ---
 
@@ -255,14 +263,18 @@ copy .env.example .env
 | Route | View Component | Access Role | Description |
 | :--- | :--- | :--- | :--- |
 | `/` | `HomePage` | Public | Primary landing page featuring hero section, key metrics, live backend status monitor, and CTAs. |
-| `/jobs` | `JobsPage` | Public | Job search and directory view with filter controls and job cards. |
-| `/internships` | `InternshipsPage` | Public | Curated student internship and co-op cohort view with stipend and eligibility details. |
+| `/jobs` | `JobsPage` | Public | Job search and directory view with filter controls and live career listings. |
+| `/jobs/:jobId` | `JobDetailsPage` | Public / Role-aware | Comprehensive job details, responsibilities, requirements, compensation, and employer card. |
+| `/internships` | `InternshipsPage` | Public | Curated student internship and co-op cohort view with stipend, duration, and eligibility details. |
+| `/internships/:internshipId` | `InternshipDetailsPage` | Public / Role-aware | Detailed student internship specifications, learning objectives, and cohort timelines. |
 | `/companies` | `CompaniesPage` | Public | Directory of hiring employers with search by name, industry, size, and location. |
 | `/company/:companyId` | `CompanyDetailsPage` | Public | Public company profile displaying brand header, mission, contact, and posting statistics. |
 | `/login` | `LoginPage` | Public | User authentication entrypoint with JWT issue. |
 | `/register` | `RegisterPage` | Public | Account registration portal with role selector (Candidate vs. Recruiter). |
 | `/profile` | `ProfilePage` | `JOB_SEEKER` | Candidate profile management: bio, skills, education, experience, projects, certifications, and completion meter. |
 | `/recruiter/company` | `CompanyManagementPage` | `RECRUITER`, `ADMIN` | Employer organization management: corporate identity, branding, contact info, and profile strength meter. |
+| `/recruiter/jobs` | `RecruiterJobsPage` | `RECRUITER`, `ADMIN` | Recruiter job pipeline dashboard: posting creation, edits, draft saving, publishing, and deactivation. |
+| `/recruiter/internships` | `RecruiterInternshipsPage` | `RECRUITER`, `ADMIN` | Recruiter student cohort pipeline: create, update, publish/unpublish, and manage internship listings. |
 | `*` | `NotFoundPage` | Public | 404 fallback page. |
 
 ---
