@@ -13,7 +13,11 @@ const apiClient = axios.create({
 // Request interceptor
 apiClient.interceptors.request.use(
   (config) => {
-    // Phase 2: Attach auth tokens here
+    // Attach JWT access token if present in localStorage
+    const token = localStorage.getItem('access_token');
+    if (token && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
     return config;
   },
   (error) => {
@@ -25,6 +29,12 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Handle 401 Unauthorized responses without infinite redirects
+    if (error.response?.status === 401) {
+      // Discard stale token on authentication failure
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('portal_user');
+    }
     const errorDetails = {
       message: error.response?.data?.detail || error.message || 'An unexpected error occurred',
       status: error.response?.status,

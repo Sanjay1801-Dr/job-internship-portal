@@ -7,6 +7,7 @@ from app.schemas.internship import InternshipBase, InternshipCreate, InternshipR
 from app.schemas.resume import ResumeBase, ResumeCreate, ResumeRead, ResumeUpdate
 from app.schemas.saved_job import SavedJobBase, SavedJobCreate, SavedJobRead
 from app.schemas.application import ApplicationBase, ApplicationCreate, ApplicationRead, ApplicationUpdate, ApplicationStatus
+from app.schemas.auth import UserRegister, LoginRequest, TokenResponse, RefreshTokenRequest, MessageResponse
 
 __all__ = [
     "HealthResponse",
@@ -45,4 +46,9 @@ __all__ = [
     "ApplicationRead",
     "ApplicationUpdate",
     "ApplicationStatus",
+    "UserRegister",
+    "LoginRequest",
+    "TokenResponse",
+    "RefreshTokenRequest",
+    "MessageResponse",
 ]

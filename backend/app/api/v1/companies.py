@@ -2,7 +2,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_active_user
 from app.database.session import get_db
+from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
 from app.schemas.company import CompanyCreate, CompanyResponse, CompanyUpdate
 from app.services.company_service import company_service
@@ -10,6 +12,7 @@ from app.services.company_service import company_service
 router = APIRouter(prefix="/companies", tags=["Companies"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+ActiveUser = Annotated[User, Depends(get_current_active_user)]
 
 
 @router.get(
@@ -55,7 +58,16 @@ def get_company(company_id: int, db: DbSession) -> CompanyResponse:
     summary="Create company",
     description="Register a new employer profile.",
 )
-def create_company(company_in: CompanyCreate, db: DbSession) -> CompanyResponse:
+def create_company(
+    company_in: CompanyCreate,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> CompanyResponse:
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only recruiters or administrators can register companies.",
+        )
     company = company_service.create(db, company_in=company_in)
     return CompanyResponse.model_validate(company)
 
@@ -66,12 +78,27 @@ def create_company(company_in: CompanyCreate, db: DbSession) -> CompanyResponse:
     summary="Update company",
     description="Update an existing company profile.",
 )
-def update_company(company_id: int, company_in: CompanyUpdate, db: DbSession) -> CompanyResponse:
+def update_company(
+    company_id: int,
+    company_in: CompanyUpdate,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> CompanyResponse:
     company = company_service.get_by_id(db, company_id=company_id)
     if not company:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Company with ID {company_id} not found.",
+        )
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions to update company.",
+        )
+    if current_user.role == UserRole.RECRUITER and current_user.company_id != company_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot update details of another company.",
         )
     updated = company_service.update(db, company=company, company_in=company_in)
     return CompanyResponse.model_validate(updated)
@@ -83,12 +110,27 @@ def update_company(company_id: int, company_in: CompanyUpdate, db: DbSession) ->
     summary="Delete company",
     description="Delete a company and cascade associated jobs/internships.",
 )
-def delete_company(company_id: int, db: DbSession) -> Response:
+def delete_company(
+    company_id: int,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> Response:
     company = company_service.get_by_id(db, company_id=company_id)
     if not company:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Company with ID {company_id} not found.",
         )
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions to delete company.",
+        )
+    if current_user.role == UserRole.RECRUITER and current_user.company_id != company_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot delete another company.",
+        )
     company_service.delete(db, company=company)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+

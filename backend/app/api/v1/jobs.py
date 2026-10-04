@@ -2,7 +2,9 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_active_user
 from app.database.session import get_db
+from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
 from app.schemas.job import JobCreate, JobResponse, JobUpdate
 from app.services.job_service import job_service
@@ -10,12 +12,13 @@ from app.services.job_service import job_service
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+ActiveUser = Annotated[User, Depends(get_current_active_user)]
 
 
 @router.get(
     "",
     response_model=PaginatedResponse[JobResponse],
-    summary="List job postings",
+    summary="List job postings (Public)",
     description="Retrieve paginated list of job openings with optional filters for location, type, experience, and status.",
 )
 def list_jobs(
@@ -49,7 +52,7 @@ def list_jobs(
 @router.get(
     "/{job_id}",
     response_model=JobResponse,
-    summary="Get job by ID",
+    summary="Get job by ID (Public)",
     description="Retrieve specific job listing by unique identifier.",
 )
 def get_job(job_id: int, db: DbSession) -> JobResponse:
@@ -66,10 +69,34 @@ def get_job(job_id: int, db: DbSession) -> JobResponse:
     "",
     response_model=JobResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Create job posting",
-    description="Publish a new career opportunity for an existing employer.",
+    summary="Create job posting (Recruiter/Admin)",
+    description="Publish a new career opportunity for the recruiter's affiliated company.",
 )
-def create_job(job_in: JobCreate, db: DbSession) -> JobResponse:
+def create_job(
+    job_in: JobCreate,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> JobResponse:
+    # Role check
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only recruiters or administrators can post jobs.",
+        )
+
+    # Recruiter company authorization check
+    if current_user.role == UserRole.RECRUITER:
+        if not current_user.company_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Recruiter must be affiliated with a company to post jobs.",
+            )
+        if current_user.company_id != job_in.company_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cannot post jobs for a company other than your affiliated company.",
+            )
+
     job = job_service.create(db, job_in=job_in)
     return JobResponse.model_validate(job)
 
@@ -77,16 +104,35 @@ def create_job(job_in: JobCreate, db: DbSession) -> JobResponse:
 @router.put(
     "/{job_id}",
     response_model=JobResponse,
-    summary="Update job posting",
+    summary="Update job posting (Recruiter/Admin)",
     description="Update fields on an existing job posting.",
 )
-def update_job(job_id: int, job_in: JobUpdate, db: DbSession) -> JobResponse:
+def update_job(
+    job_id: int,
+    job_in: JobUpdate,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> JobResponse:
     job = job_service.get_by_id(db, job_id=job_id)
     if not job:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Job with ID {job_id} not found.",
         )
+
+    # Role and company authorization check
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions to modify jobs.",
+        )
+    if current_user.role == UserRole.RECRUITER:
+        if current_user.company_id != job.company_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cannot modify a job belonging to another company.",
+            )
+
     updated = job_service.update(db, job=job, job_in=job_in)
     return JobResponse.model_validate(updated)
 
@@ -94,15 +140,33 @@ def update_job(job_id: int, job_in: JobUpdate, db: DbSession) -> JobResponse:
 @router.delete(
     "/{job_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Delete job posting",
+    summary="Delete job posting (Recruiter/Admin)",
     description="Remove a job listing by ID.",
 )
-def delete_job(job_id: int, db: DbSession) -> Response:
+def delete_job(
+    job_id: int,
+    current_user: ActiveUser,
+    db: DbSession,
+) -> Response:
     job = job_service.get_by_id(db, job_id=job_id)
     if not job:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Job with ID {job_id} not found.",
         )
+
+    # Role and company authorization check
+    if current_user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions to delete jobs.",
+        )
+    if current_user.role == UserRole.RECRUITER:
+        if current_user.company_id != job.company_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cannot delete a job belonging to another company.",
+            )
+
     job_service.delete(db, job=job)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

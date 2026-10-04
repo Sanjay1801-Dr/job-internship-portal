@@ -160,8 +160,17 @@ job-internship-portal/
 │   │   └── env.py        # Alembic environment runner
 │   ├── alembic.ini       # Alembic CLI configuration
 │   ├── app/
-│   │   ├── api/          # Route handlers & endpoints (v1 health, etc.)
+│   │   ├── api/          # Route handlers & endpoints (v1 health, auth, users, etc.)
+│   │   │   └── v1/       # Version 1 API routers
+│   │   │       ├── auth.py        # Authentication & session router
+│   │   │       ├── health.py      # Microservice health check
+│   │   │       ├── users.py       # User profile operations
+│   │   │       ├── companies.py   # Employer profiles
+│   │   │       ├── jobs.py        # Career opportunities
+│   │   │       └── internships.py # Student cohorts
 │   │   ├── core/         # Settings, security, config
+│   │   │   ├── config.py # BaseSettings & environment variables
+│   │   │   └── security.py # Argon2 hashing & JWT encoding/decoding
 │   │   ├── database/     # DB engine, sessionmaker, base, init_db
 │   │   │   ├── base.py   # Declarative Base
 │   │   │   ├── session.py# Engine & get_db dependency
@@ -175,6 +184,7 @@ job-internship-portal/
 │   │   │   ├── resume.py
 │   │   │   └── saved_job.py
 │   │   ├── schemas/      # Pydantic v2 validation DTOs
+│   │   │   ├── auth.py   # Registration, login, token schemas
 │   │   │   ├── user.py
 │   │   │   ├── company.py
 │   │   │   ├── job.py
@@ -183,12 +193,19 @@ job-internship-portal/
 │   │   │   ├── resume.py
 │   │   │   └── saved_job.py
 │   │   ├── services/     # Business logic layer
+│   │   │   ├── auth_service.py
+│   │   │   ├── user_service.py
+│   │   │   ├── company_service.py
+│   │   │   ├── job_service.py
+│   │   │   └── internship_service.py
 │   │   ├── utils/        # Utility functions
 │   │   └── main.py       # FastAPI application entrypoint
 │   ├── tests/            # Test suite (pytest)
 │   │   ├── test_api.py
+│   │   ├── test_auth.py
 │   │   ├── test_database.py
-│   │   └── test_schemas.py
+│   │   ├── test_schemas.py
+│   │   └── test_v1_api.py
 │   ├── requirements.txt  # Python backend dependencies
 │   └── .env.example      # Backend environment variable template
 │
@@ -198,10 +215,22 @@ job-internship-portal/
 └── README.md             # Project documentation and developer guide
 ```
 
-## 4. Current Phase: Phase 3
-- **Phase 3 Goal**: Backend REST API Foundation.
-- Versioned API structure under `/api/v1/` (`health`, `users`, `companies`, `jobs`, `internships`).
-- Dedicated service layer (`user_service`, `company_service`, `job_service`, `internship_service`).
-- Filtering and pagination support with generic `PaginatedResponse[T]`.
-- Backward compatibility preserved for `/api/health` for Phase 1 frontend.
-- 26 automated unit and integration tests passing with 100% test success rate.
+## 4. Current Phase: Phase 4
+- **Phase 4 Goal**: Authentication & Authorization.
+- Secure password hashing using modern **Argon2id** (`argon2-cffi`).
+- Asymmetric/symmetric JSON Web Tokens (**JWT**) with `sub`, `role`, `email`, `iat`, and `exp` claims.
+- Production authentication endpoints under `/api/v1/auth/`:
+  - `POST /register`: Registers `JOB_SEEKER` or `RECRUITER` with company affiliation validation and rejection of `ADMIN` self-registration.
+  - `POST /login`: Credential verification against Argon2 hashes, emitting standard Bearer tokens.
+  - `GET /me`: Returns authenticated profile, guaranteeing zero leakage of `password_hash`.
+  - `POST /refresh`: Safe token renewal mechanism.
+  - `POST /logout`: Stateless token invalidation instruction.
+- Role-based authorization (`JOB_SEEKER`, `RECRUITER`, `ADMIN`):
+  - Recruiter company resource authorization (recruiters cannot create, modify, or delete another company's jobs/internships).
+  - Admin-only routes for user directory listing and administrative user creation.
+- Frontend Auth Foundation:
+  - `authService.js`: API methods, token persistence, profile caching in `localStorage`.
+  - `AuthContext.jsx`: Global authentication provider and `useAuth` hook.
+  - Axios request/response interceptor injecting Bearer tokens and gracefully handling 401s without infinite redirect loops.
+- 47 automated tests passing with 100% test success rate.
+
