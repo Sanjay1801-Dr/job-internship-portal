@@ -1,0 +1,45 @@
+import os
+from typing import List, Union
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "Job & Internship Portal API"
+    VERSION: str = "1.0.0"
+    DESCRIPTION: str = "Production-ready backend API for Job & Internship Portal"
+    DEBUG: bool = True
+    ENVIRONMENT: str = "development"
+    
+    # Server Binding
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+    
+    # CORS
+    ALLOWED_ORIGINS: Union[str, List[str]] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+    ]
+    
+    @field_validator("ALLOWED_ORIGINS", mode="before")
+    @classmethod
+    def parse_allowed_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
+
+    # Database & Security Placeholders (Configured for future phases)
+    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/job_portal_db"
+    SECRET_KEY: str = "temporary-development-secret-key-replace-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    model_config = SettingsConfigDict(
+        env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+
+settings = Settings()

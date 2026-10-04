@@ -1,0 +1,264 @@
+# Full-Stack Job & Internship Portal
+
+[![Phase](https://img.shields.io/badge/Phase-1%20Foundation-blue.svg)](https://github.com/)
+[![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite%20%7C%20TailwindCSS-61DAFB.svg)](https://react.dev/)
+[![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Uvicorn%20%7C%20Pydantic-009688.svg)](https://fastapi.tiangolo.com/)
+[![Database](https://img.shields.io/badge/Database-PostgreSQL-336791.svg)](https://www.postgresql.org/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+A modern, production-grade web platform engineered to connect students, job seekers, and recruiters with curated employment and internship opportunities. Built with a clean decoupled architecture featuring **React (Vite) + Tailwind CSS** on the frontend and **FastAPI (Python) + SQLAlchemy** on the backend.
+
+---
+
+## 📌 Project Overview & Objectives
+
+The **Full-Stack Job & Internship Portal** is architected to address inefficiencies in modern recruitment, providing:
+- **For Job Seekers**: Direct application workflows, verified company profiles, and transparent compensation packages.
+- **For Students**: A dedicated channel for paid summer internships, university co-op cohorts, and mentorship tracks.
+- **For Employers & Recruiters**: Verified candidate pipelines, structured application management, and high-visibility listing boards.
+- **For Platform Maintainers**: A scalable, modular codebase enforcing clean separation of concerns, robust type safety, and production-ready conventions.
+
+---
+
+## ⚙️ Technology Stack
+
+### Frontend
+- **Framework**: [React.js](https://react.dev/) (Single Page Application via [Vite](https://vitejs.dev/))
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) with modern custom tokens, dark mode palette, and glassmorphism
+- **Routing**: [React Router DOM](https://reactrouter.com/) (declarative nested routes)
+- **HTTP Client**: [Axios](https://axios-http.com/) (configured client with base URLs and interceptors)
+- **Icons & Typography**: [Lucide React](https://lucide.dev/), Plus Jakarta Sans, and Inter
+
+### Backend
+- **Framework**: [FastAPI](https://fastapi.tiangolo.com/) (High-performance asynchronous Python REST framework)
+- **ASGI Server**: [Uvicorn](https://www.uvicorn.org/) (Fast asynchronous worker process)
+- **Data Validation & Settings**: [Pydantic v2](https://docs.pydantic.dev/) & [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/)
+- **ORM & Data Layer**: [SQLAlchemy 2.0](https://www.sqlalchemy.org/) *(Prepared for Phase 2)*
+- **Database**: [PostgreSQL](https://www.postgresql.org/) *(Prepared for Phase 2)*
+- **Testing**: [Pytest](https://docs.pytest.org/) & [HTTPX](https://www.python-httpx.org/) (Asynchronous integration tests)
+
+### Development Environment
+- **Operating System**: Windows
+- **Editor**: Visual Studio Code
+- **Version Control**: Git & GitHub
+
+---
+
+## 🚀 Current Development Status: Phase 1
+
+This repository represents the completed **PHASE 1 — Project Foundation and Initial Setup**:
+- [x] Initialized root project directory structure and repository configuration.
+- [x] Configured backend FastAPI REST service with health check and root endpoints.
+- [x] Built frontend Vite React application with responsive Tailwind CSS styling.
+- [x] Configured declarative React Router (`/`, `/jobs`, `/internships`, `/login`, `/register`).
+- [x] Established centralized Axios service layer with backend health pinging.
+- [x] Implemented environment variable management (`.env.example` templates).
+- [x] Configured comprehensive `.gitignore` rules for Node, Python, caches, and system files.
+- [x] Zero premature database tables or authentication leaks (strictly scoped to Phase 1).
+
+---
+
+## 📁 Project Architecture & Structure
+
+```
+job-internship-portal/
+├── frontend/                     # React Single Page Application (Vite)
+│   ├── public/                   # Static browser assets
+│   ├── src/
+│   │   ├── assets/               # Portal graphics and branding icons
+│   │   ├── components/           # Reusable UI widgets
+│   │   │   ├── Navbar.jsx        # Responsive navigation with live status badge
+│   │   │   ├── Footer.jsx        # Site footer and phase progress indicator
+│   │   │   └── HealthBadge.jsx   # Live backend connectivity monitor
+│   │   ├── context/              # Context providers (AuthContext in Phase 2)
+│   │   ├── hooks/                # Custom React hooks (useApiHealth)
+│   │   ├── layouts/              # Master layout wrappers
+│   │   │   └── MainLayout.jsx    # Responsive grid and ambient styling
+│   │   ├── pages/                # Route page components
+│   │   │   ├── HomePage.jsx      # Portal landing page with hero & metrics
+│   │   │   ├── JobsPage.jsx      # Job directory view
+│   │   │   ├── InternshipsPage.jsx # Student internship cohort view
+│   │   │   ├── LoginPage.jsx     # Account authentication entrypoint
+│   │   │   ├── RegisterPage.jsx  # Candidate/Employer onboarding entrypoint
+│   │   │   └── NotFoundPage.jsx  # 404 handler
+│   │   ├── routes/               # Route declarations
+│   │   │   └── AppRoutes.jsx     # Route switch & nested definitions
+│   │   ├── services/             # HTTP abstraction layer
+│   │   │   └── api.js            # Axios client and API endpoints
+│   │   ├── utils/                # Helper utilities and formatters
+│   │   │   └── formatters.js     # Currency, dates, and string helpers
+│   │   ├── App.jsx               # Application root
+│   │   ├── index.css             # Tailwind CSS & global design system
+│   │   └── main.jsx              # DOM entrypoint
+│   ├── .env.example              # Frontend environment template
+│   ├── index.html                # HTML entrypoint with SEO metadata
+│   ├── package.json              # NPM dependencies & scripts
+│   └── vite.config.js            # Vite bundler and Tailwind configuration
+│
+├── backend/                      # FastAPI Python REST Application
+│   ├── app/
+│   │   ├── api/                  # API routers
+│   │   │   ├── v1/               # API version 1 endpoints
+│   │   │   │   └── health.py     # GET /api/health implementation
+│   │   │   └── __init__.py       # Router consolidation
+│   │   ├── core/                 # Central configuration
+│   │   │   └── config.py         # Pydantic Settings & environment variables
+│   │   ├── database/             # Database connection & session setup (Phase 2)
+│   │   ├── models/               # SQLAlchemy ORM models (Phase 2)
+│   │   ├── schemas/              # Pydantic validation schemas
+│   │   │   └── health.py         # Health and status DTO schemas
+│   │   ├── services/             # Business logic layer (Phase 2+)
+│   │   ├── utils/                # Shared utility functions
+│   │   ├── __init__.py           # Application package marker
+│   │   └── main.py               # FastAPI application entrypoint
+│   ├── tests/                    # Integration & unit test suite
+│   │   ├── __init__.py           # Tests package marker
+│   │   └── test_api.py           # Pytest test cases for API endpoints
+│   ├── .env.example              # Backend environment template
+│   └── requirements.txt          # Python dependencies
+│
+├── docs/                         # Engineering & architecture documentation
+│   └── architecture.md           # System architecture overview
+├── .env.example                  # Root environment template
+├── .gitignore                    # Global ignore definitions
+└── README.md                     # Project documentation
+```
+
+---
+
+## 🛠️ Setup Instructions
+
+### Prerequisites
+- **Node.js**: v18.0.0 or higher (v24.x recommended)
+- **Python**: v3.10 or higher (v3.12 recommended)
+- **Git**
+
+---
+
+### 1. Clone & Environment Setup
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd "job portal"
+
+# Create root environment file (optional convenience)
+copy .env.example .env
+```
+
+---
+
+### 2. Backend Setup & Run
+
+1. Navigate to the `backend/` directory:
+   ```powershell
+   cd backend
+   ```
+
+2. Create and activate a Python virtual environment:
+   ```powershell
+   # Windows PowerShell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+3. Install backend dependencies:
+   ```powershell
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
+
+4. Configure environment variables:
+   ```powershell
+   copy .env.example .env
+   ```
+
+5. Start the FastAPI development server:
+   ```powershell
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   ```
+
+6. Verify endpoints:
+   - **Root endpoint**: [http://localhost:8000/](http://localhost:8000/)
+     ```json
+     {
+       "message": "Job & Internship Portal API is running"
+     }
+     ```
+   - **Health check**: [http://localhost:8000/api/health](http://localhost:8000/api/health)
+     ```json
+     {
+       "status": "healthy",
+       "service": "Job & Internship Portal API",
+       "version": "1.0.0",
+       "environment": "development"
+     }
+     ```
+   - **Interactive API Documentation (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
+   - **Alternative Docs (ReDoc)**: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+
+7. Run backend test suite:
+   ```powershell
+   pytest -v
+   ```
+
+---
+
+### 3. Frontend Setup & Run
+
+1. Open a new terminal and navigate to the `frontend/` directory:
+   ```powershell
+   cd frontend
+   ```
+
+2. Install dependencies:
+   ```powershell
+   npm install
+   ```
+
+3. Configure environment variables:
+   ```powershell
+   copy .env.example .env
+   ```
+
+4. Launch Vite development server:
+   ```powershell
+   npm run dev
+   ```
+
+5. Open your browser and navigate to:
+   [http://localhost:5173/](http://localhost:5173/)
+
+---
+
+## 🗺️ Routing Map
+
+| Route | View Component | Description |
+| :--- | :--- | :--- |
+| `/` | `HomePage` | Primary landing page featuring hero section, key metrics, live backend status monitor, and CTAs. |
+| `/jobs` | `JobsPage` | Job search and directory view with filter controls and job cards. |
+| `/internships` | `InternshipsPage` | Curated student internship and co-op cohort view with stipend and eligibility details. |
+| `/login` | `LoginPage` | User login portal (prepared for Phase 2 JWT authentication). |
+| `/register` | `RegisterPage` | Account registration portal with role selector (Candidate vs. Recruiter). |
+| `*` | `NotFoundPage` | 404 fallback page. |
+
+---
+
+## 🔮 Future Planned Modules
+
+The project will be delivered in phased milestones:
+
+- **Phase 2 — Database Modeling & Authentication**:
+  - PostgreSQL schema design and migrations using Alembic.
+  - SQLAlchemy 2.0 ORM models for Users, Profiles, Roles, Jobs, Internships, Applications.
+  - JWT authentication, password hashing with bcrypt, and role-based access control (RBAC).
+- **Phase 3 — Job & Internship Management**:
+  - Employer portal for posting, updating, and archiving job and internship listings.
+  - Candidate search with full-text indexing, salary range filters, and remote work filters.
+- **Phase 4 — Application Pipeline**:
+  - Resume upload and document storage.
+  - Application submission, status tracking (Applied, Reviewing, Interviewing, Offered).
+  - Recruiter review dashboard with candidate shortlisting.
+- **Phase 5 — Notifications & Analytics**:
+  - Email alerts and in-app notifications.
+  - Applicant tracking metrics and employer hiring analytics.
