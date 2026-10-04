@@ -29,10 +29,14 @@ class InternshipUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 
-class InternshipRead(InternshipBase):
+class InternshipResponse(InternshipBase):
     id: int
     company_id: int
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Backwards compatibility alias
+InternshipRead = InternshipResponse

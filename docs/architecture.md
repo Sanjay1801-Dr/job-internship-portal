@@ -198,9 +198,10 @@ job-internship-portal/
 └── README.md             # Project documentation and developer guide
 ```
 
-## 4. Current Phase: Phase 2
-- **Phase 2 Goal**: Database Design and Setup.
-- Designed 7 core SQLAlchemy 2.0 models with strict foreign keys, cascading deletions, unique constraints, and check constraints.
-- Generated initial Alembic migration (`0dd1ef6062fe_initial_schema.py`) supporting full PostgreSQL DDL.
-- Built comprehensive Pydantic v2 schemas for all models.
-- Established 15 automated pytest test cases covering constraints, relationships, schemas, and API health.
+## 4. Current Phase: Phase 3
+- **Phase 3 Goal**: Backend REST API Foundation.
+- Versioned API structure under `/api/v1/` (`health`, `users`, `companies`, `jobs`, `internships`).
+- Dedicated service layer (`user_service`, `company_service`, `job_service`, `internship_service`).
+- Filtering and pagination support with generic `PaginatedResponse[T]`.
+- Backward compatibility preserved for `/api/health` for Phase 1 frontend.
+- 26 automated unit and integration tests passing with 100% test success rate.

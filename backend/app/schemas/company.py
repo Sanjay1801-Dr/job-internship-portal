@@ -27,9 +27,13 @@ class CompanyUpdate(BaseModel):
     logo_url: Optional[str] = Field(None, max_length=1024)
 
 
-class CompanyRead(CompanyBase):
+class CompanyResponse(CompanyBase):
     id: int
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Backwards compatibility alias
+CompanyRead = CompanyResponse

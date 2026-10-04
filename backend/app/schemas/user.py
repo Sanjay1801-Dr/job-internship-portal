@@ -10,12 +10,16 @@ class UserBase(BaseModel):
     role: UserRole = UserRole.JOB_SEEKER
     phone: Optional[str] = Field(None, max_length=50)
     profile_image: Optional[str] = Field(None, max_length=1024)
-    is_active: bool = True
     company_id: Optional[int] = None
 
 
 class UserCreate(UserBase):
-    password: str = Field(..., min_length=8, max_length=128, description="Raw password to be hashed in Phase 3")
+    password: Optional[str] = Field(
+        None,
+        min_length=8,
+        max_length=128,
+        description="Password reserved for Phase 4 authentication. Never stored in plain text."
+    )
 
 
 class UserUpdate(BaseModel):
@@ -26,10 +30,15 @@ class UserUpdate(BaseModel):
     company_id: Optional[int] = None
 
 
-class UserRead(UserBase):
+class UserResponse(UserBase):
     id: int
+    is_active: bool
     is_verified: bool
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Alias for backwards compatibility with Phase 2 tests
+UserRead = UserResponse

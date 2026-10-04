@@ -31,10 +31,14 @@ class JobUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 
-class JobRead(JobBase):
+class JobResponse(JobBase):
     id: int
     company_id: int
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Backwards compatibility alias
+JobRead = JobResponse
