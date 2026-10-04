@@ -6,6 +6,7 @@ from app.api.v1.users import router as users_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.jobs import router as jobs_router
 from app.api.v1.internships import router as internships_router
+from app.api.v1.applications import router as applications_router
 
 api_v1_router = APIRouter()
 
@@ -16,6 +17,7 @@ api_v1_router.include_router(users_router)
 api_v1_router.include_router(companies_router)
 api_v1_router.include_router(jobs_router)
 api_v1_router.include_router(internships_router)
+api_v1_router.include_router(applications_router)
 
 __all__ = ["api_v1_router"]
 

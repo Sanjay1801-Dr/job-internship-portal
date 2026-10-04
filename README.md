@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 8 Completed
+## 🚀 Current Development Status: Phase 9 Completed
 
-This repository represents the completed **PHASE 8 — Search & Advanced Filtering Module**:
+This repository represents the completed **PHASE 9 — Job & Internship Application System**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -89,7 +89,15 @@ This repository represents the completed **PHASE 8 — Search & Advanced Filteri
 - [x] Optimized query execution at database level with joined loading (`joinedload`) to prevent N+1 queries (Phase 8).
 - [x] Created database migration `e1a3b5c7d9f0_add_search_indexes_and_stipend_range.py` with search performance indexes (Phase 8).
 - [x] Upgraded frontend `/jobs` and `/internships` with shareable URL query state (`useSearchParams`), debounced search bar, responsive filter sidebar, mobile drawer, active filter chips, and pagination controls (Phase 8).
-- [x] Expanded test suite to **87 automated unit, integration, and search facet tests** with 100% pass rate (Phase 8).
+- [x] Implemented full **Job & Internship Application System** across `/api/v1/applications` (Phase 9).
+- [x] Extended `Application` model with `cover_letter` (up to 10k chars), `withdrawn_at`, `applicant_name_snapshot`, and `applicant_email_snapshot` (Phase 9).
+- [x] Created database migration `f2b4c6d8e0a1_add_application_lifecycle_fields.py` with index on `applied_at` (Phase 9).
+- [x] Enforced strict role permissions: candidates submit applications; recruiters manage submissions for their company's postings; admins have global oversight (Phase 9).
+- [x] Implemented application state machine: `SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, `INTERVIEW`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` with guarded transition rules (Phase 9).
+- [x] Enforced duplicate prevention: candidates cannot apply multiple times to the same posting (HTTP 409) while allowing different candidates to apply (Phase 9).
+- [x] Enforced server-side deadline checks and public posting validation (HTTP 400/404) (Phase 9).
+- [x] Built frontend components: `ApplicationStatusBadge`, `ApplicationForm` modal, candidate applications list at `/applications`, application details at `/applications/:applicationId`, recruiter management at `/recruiter/applications`, and role-aware CTAs on `/jobs/:id` and `/internships/:id` (Phase 9).
+- [x] Expanded test suite to **99 automated unit, integration, and application workflow tests** with 100% pass rate (Phase 9).
 
 ---
 
@@ -280,9 +288,12 @@ copy .env.example .env
 | `/login` | `LoginPage` | Public | User authentication entrypoint with JWT issue. |
 | `/register` | `RegisterPage` | Public | Account registration portal with role selector (Candidate vs. Recruiter). |
 | `/profile` | `ProfilePage` | `JOB_SEEKER` | Candidate profile management: bio, skills, education, experience, projects, certifications, and completion meter. |
+| `/applications` | `ApplicationsPage` | `JOB_SEEKER` | Candidate application dashboard with status tabs, withdrawal actions, and direct links to postings. |
+| `/applications/:applicationId` | `ApplicationDetailsPage` | `JOB_SEEKER` | Candidate detailed application view: status badge, review timeline, submitted cover letter, and withdrawal. |
 | `/recruiter/company` | `CompanyManagementPage` | `RECRUITER`, `ADMIN` | Employer organization management: corporate identity, branding, contact info, and profile strength meter. |
 | `/recruiter/jobs` | `RecruiterJobsPage` | `RECRUITER`, `ADMIN` | Recruiter job pipeline dashboard: posting creation, edits, draft saving, publishing, and deactivation. |
 | `/recruiter/internships` | `RecruiterInternshipsPage` | `RECRUITER`, `ADMIN` | Recruiter student cohort pipeline: create, update, publish/unpublish, and manage internship listings. |
+| `/recruiter/applications` | `RecruiterApplicationsPage` | `RECRUITER`, `ADMIN` | Recruiter hiring pipeline: applicant list, status advancement dropdown, review drawer, and filters. |
 | `*` | `NotFoundPage` | Public | 404 fallback page. |
 
 ---

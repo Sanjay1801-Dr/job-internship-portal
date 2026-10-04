@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, model_validator
-from app.models.application import ApplicationStatus
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from app.models.application import ApplicationStatus, VALID_STATUS_TRANSITIONS
 
 
 class ApplicationBase(BaseModel):
     job_id: Optional[int] = None
     internship_id: Optional[int] = None
     resume_id: Optional[int] = None
+    cover_letter: Optional[str] = Field(None, max_length=10000, description="Optional applicant cover letter (max 10,000 characters)")
 
     @model_validator(mode="after")
     def validate_single_target(self):
@@ -22,9 +23,85 @@ class ApplicationCreate(ApplicationBase):
     pass
 
 
+class JobApplicationCreate(BaseModel):
+    cover_letter: Optional[str] = Field(None, max_length=10000, description="Optional applicant cover letter (max 10,000 characters)")
+    resume_id: Optional[int] = Field(None, description="Optional pre-existing resume reference")
+
+
+class InternshipApplicationCreate(BaseModel):
+    cover_letter: Optional[str] = Field(None, max_length=10000, description="Optional applicant cover letter (max 10,000 characters)")
+    resume_id: Optional[int] = Field(None, description="Optional pre-existing resume reference")
+
+
+class ApplicationStatusUpdate(BaseModel):
+    status: ApplicationStatus = Field(..., description="Target status for the application")
+
+
 class ApplicationUpdate(BaseModel):
     status: Optional[ApplicationStatus] = None
     resume_id: Optional[int] = None
+    cover_letter: Optional[str] = Field(None, max_length=10000)
+
+
+class ApplicantSummary(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    phone: Optional[str] = None
+    profile_image: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PostingSummary(BaseModel):
+    id: int
+    title: str
+    company_id: int
+    company_name: Optional[str] = None
+    location: Optional[str] = None
+    employment_type: Optional[str] = None
+    internship_type: Optional[str] = None
+    application_type: str = Field(..., description="'JOB' or 'INTERNSHIP'")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ApplicationResponse(BaseModel):
+    id: int
+    user_id: int
+    job_id: Optional[int] = None
+    internship_id: Optional[int] = None
+    resume_id: Optional[int] = None
+    status: ApplicationStatus
+    cover_letter: Optional[str] = None
+    applicant_name_snapshot: Optional[str] = None
+    applicant_email_snapshot: Optional[str] = None
+    applied_at: datetime
+    created_at: datetime
+    updated_at: datetime
+    withdrawn_at: Optional[datetime] = None
+    applicant: Optional[ApplicantSummary] = None
+    posting: Optional[PostingSummary] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ApplicationListItem(BaseModel):
+    id: int
+    target_type: str = Field(..., description="'JOB' or 'INTERNSHIP'")
+    posting_id: int
+    posting_title: str
+    company_id: int
+    company_name: str
+    applicant_name: str
+    applicant_email: str
+    status: ApplicationStatus
+    applied_at: datetime
+    created_at: datetime
+    updated_at: datetime
+    withdrawn_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ApplicationRead(ApplicationBase):

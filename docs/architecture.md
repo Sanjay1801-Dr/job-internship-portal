@@ -395,5 +395,47 @@ job-internship-portal/
 - **Automated Test Suite**:
   - **87 unit, integration, and search facet tests passing** (100% pass rate) including all 37 Phase 8 search criteria across jobs and internships.
 
+### Phase 9 — Job & Internship Application System
+- **Phase 9 Goal**: Core job and internship candidate submission and recruiter application management workflow.
+- **Data Model Enhancements (`Application`)**:
+  - `cover_letter` (`Text`, nullable): Optional candidate statement (validated up to 10,000 characters).
+  - `applicant_name_snapshot` (`String(255)`, nullable): Immutable historical record of applicant full name at submission time.
+  - `applicant_email_snapshot` (`String(255)`, nullable): Immutable record of applicant email at submission time.
+  - `withdrawn_at` (`DateTime(timezone=True)`, nullable): Timestamp recorded when candidate withdraws their submission.
+  - `created_at`: Synonym mapped to `applied_at` for uniform datetime semantics across ORM models.
+  - Single-target XOR constraint (`ck_application_target_exclusive`) and database uniqueness constraints (`uq_user_job_application`, `uq_user_internship_application`) strictly enforced.
+- **Application Status Lifecycle State Machine**:
+  - `SUBMITTED`: Default starting status upon creation.
+  - `UNDER_REVIEW`: Screening state set by company recruiter.
+  - `SHORTLISTED`: Advanced candidate status.
+  - `INTERVIEW`: Scheduled for technical or behavioral rounds.
+  - `ACCEPTED` / `SELECTED`: Offer extended and accepted.
+  - `REJECTED`: Finalized rejection (allows transition to `UNDER_REVIEW` if candidate is reconsidered).
+  - `WITHDRAWN`: Finalized candidate withdrawal; terminal state preventing recruiter status manipulation.
+- **Ownership & Authorization Rules**:
+  - **Candidate (Jobseeker)**:
+    - May only submit applications to active, published postings before the application deadline (`HTTP 400` on expired deadline, `HTTP 404` on inactive/draft).
+    - Cannot apply multiple times to the same posting (`HTTP 409 Conflict`).
+    - Can only view their own personal applications (`user_id == current_user.id`).
+    - Can only withdraw their own non-finalized applications (`HTTP 403` on foreign, `HTTP 400` if already finalized).
+  - **Recruiter**:
+    - Can only view applications belonging to their affiliated employer (`current_user.company_id == posting.company_id`). Foreign company applications return `HTTP 403 Forbidden`.
+    - Can update application status within allowed state transitions.
+  - **Administrator**:
+    - Global cross-company read and management oversight.
+- **Alembic Database Migration**:
+  - Revision `f2b4c6d8e0a1_add_application_lifecycle_fields.py` chained on `e1a3b5c7d9f0`.
+  - Added columns `cover_letter`, `applicant_name_snapshot`, `applicant_email_snapshot`, `withdrawn_at`, and index `ix_applications_applied_at`.
+- **Frontend Architecture**:
+  - `ApplicationStatusBadge`: Accessible, color-coded badges for all application lifecycle states.
+  - `ApplicationForm`: Candidate modal with posting summary, character-counter textarea (up to 10,000 characters), and validation.
+  - `JobDetailsPage` & `InternshipDetailsPage`: Role-aware CTAs ("Login to Apply", "Viewing as Recruiter", "Application Submitted", or "Apply for Position").
+  - `/applications` (`ApplicationsPage`): Jobseeker application dashboard with status filter tabs, withdrawal actions, and direct links to postings.
+  - `/applications/:applicationId` (`ApplicationDetailsPage`): Full application inspection with submission timeline, cover letter, and withdrawal options.
+  - `/recruiter/applications` (`RecruiterApplicationsPage`): Recruiter candidate pipeline table with status advancement dropdowns, applicant details drawer, and pagination.
+- **Automated Test Suite**:
+  - **99 unit, integration, and security tests passing** (100% pass rate) covering all 30 Phase 9 application workflow test criteria.
+
+
 
 

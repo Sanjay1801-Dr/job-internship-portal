@@ -18,6 +18,7 @@ export default function Navbar() {
   ];
 
   if (isAuthenticated && user?.role === 'JOB_SEEKER') {
+    navLinks.push({ name: 'My Applications', path: '/applications' });
     navLinks.push({ name: 'My Profile', path: '/profile' });
   }
 
@@ -25,6 +26,7 @@ export default function Navbar() {
     navLinks.push({ name: 'My Company', path: '/recruiter/company' });
     navLinks.push({ name: 'Manage Jobs', path: '/recruiter/jobs' });
     navLinks.push({ name: 'Manage Internships', path: '/recruiter/internships' });
+    navLinks.push({ name: 'Applications', path: '/recruiter/applications' });
   }
 
   const isActive = (path) => {
@@ -52,7 +54,7 @@ export default function Navbar() {
                     Career<span className="text-indigo-400">Pulse</span>
                   </span>
                   <span className="px-1.5 py-0.5 text-[10px] uppercase font-semibold tracking-wider bg-indigo-500/20 text-indigo-300 rounded border border-indigo-500/30">
-                    Phase 8
+                    Phase 9
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 hidden sm:block">

@@ -1,8 +1,8 @@
 import enum
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import DateTime, ForeignKey, Enum as SQLAlchemyEnum, UniqueConstraint, CheckConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import DateTime, ForeignKey, Enum as SQLAlchemyEnum, UniqueConstraint, CheckConstraint, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 from app.database.base import Base
 
 if TYPE_CHECKING:
@@ -13,13 +13,67 @@ if TYPE_CHECKING:
 
 
 class ApplicationStatus(str, enum.Enum):
-    APPLIED = "APPLIED"
+    SUBMITTED = "SUBMITTED"
+    APPLIED = "APPLIED"          # Backwards compatibility for Phase 2 test fixtures
     UNDER_REVIEW = "UNDER_REVIEW"
     SHORTLISTED = "SHORTLISTED"
     INTERVIEW = "INTERVIEW"
-    SELECTED = "SELECTED"
+    ACCEPTED = "ACCEPTED"
+    SELECTED = "SELECTED"        # Backwards compatibility for Phase 2 test fixtures
     REJECTED = "REJECTED"
     WITHDRAWN = "WITHDRAWN"
+
+    @classmethod
+    def _missing_(cls, value: object):
+        if isinstance(value, str):
+            val_upper = value.upper().strip()
+            for member in cls:
+                if member.value == val_upper or member.name == val_upper:
+                    return member
+        return None
+
+
+# Valid state transitions for applications
+VALID_STATUS_TRANSITIONS = {
+    ApplicationStatus.SUBMITTED: {
+        ApplicationStatus.UNDER_REVIEW,
+        ApplicationStatus.SHORTLISTED,
+        ApplicationStatus.REJECTED,
+        ApplicationStatus.WITHDRAWN,
+    },
+    ApplicationStatus.APPLIED: {
+        ApplicationStatus.UNDER_REVIEW,
+        ApplicationStatus.SHORTLISTED,
+        ApplicationStatus.REJECTED,
+        ApplicationStatus.WITHDRAWN,
+    },
+    ApplicationStatus.UNDER_REVIEW: {
+        ApplicationStatus.SHORTLISTED,
+        ApplicationStatus.INTERVIEW,
+        ApplicationStatus.REJECTED,
+        ApplicationStatus.WITHDRAWN,
+    },
+    ApplicationStatus.SHORTLISTED: {
+        ApplicationStatus.INTERVIEW,
+        ApplicationStatus.ACCEPTED,
+        ApplicationStatus.SELECTED,
+        ApplicationStatus.REJECTED,
+        ApplicationStatus.WITHDRAWN,
+    },
+    ApplicationStatus.INTERVIEW: {
+        ApplicationStatus.ACCEPTED,
+        ApplicationStatus.SELECTED,
+        ApplicationStatus.SHORTLISTED,
+        ApplicationStatus.REJECTED,
+        ApplicationStatus.WITHDRAWN,
+    },
+    ApplicationStatus.ACCEPTED: set(),
+    ApplicationStatus.SELECTED: set(),
+    ApplicationStatus.REJECTED: {
+        ApplicationStatus.UNDER_REVIEW,  # Re-opening workflow
+    },
+    ApplicationStatus.WITHDRAWN: set(),
+}
 
 
 class Application(Base):
@@ -59,14 +113,32 @@ class Application(Base):
     status: Mapped[ApplicationStatus] = mapped_column(
         SQLAlchemyEnum(ApplicationStatus, native_enum=False),
         nullable=False,
-        default=ApplicationStatus.APPLIED,
+        default=ApplicationStatus.SUBMITTED,
         index=True
+    )
+
+    cover_letter: Mapped[Optional[str]] = mapped_column(
+        Text,
+        nullable=True
+    )
+    applicant_name_snapshot: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True
+    )
+    applicant_email_snapshot: Mapped[Optional[str]] = mapped_column(
+        String(255),
+        nullable=True
+    )
+    withdrawn_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
     )
 
     applied_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False
+        nullable=False,
+        index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -74,6 +146,8 @@ class Application(Base):
         onupdate=func.now(),
         nullable=False
     )
+
+    created_at = synonym("applied_at")
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="applications")

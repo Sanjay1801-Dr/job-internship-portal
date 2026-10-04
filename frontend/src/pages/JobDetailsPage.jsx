@@ -13,12 +13,21 @@ import {
   Sparkles,
 } from 'lucide-react';
 import jobService from '../services/jobService';
+import applicationService from '../services/applicationService';
+import { useAuth } from '../context/AuthContext';
+import ApplicationForm from '../components/applications/ApplicationForm';
+import ApplicationStatusBadge from '../components/applications/ApplicationStatusBadge';
 
 export default function JobDetailsPage() {
   const { jobId } = useParams();
+  const { user, isAuthenticated } = useAuth();
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [applicationStatus, setApplicationStatus] = useState(null);
+  const [showApplyModal, setShowApplyModal] = useState(false);
+  const [applySuccessMsg, setApplySuccessMsg] = useState('');
 
   useEffect(() => {
     const fetchJob = async () => {
@@ -38,6 +47,27 @@ export default function JobDetailsPage() {
       fetchJob();
     }
   }, [jobId]);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'JOB_SEEKER' && jobId) {
+      applicationService.checkApplication({ job_id: Number(jobId) })
+        .then((res) => {
+          if (res?.has_applied) {
+            setHasApplied(true);
+            setApplicationStatus(res.status);
+          }
+        })
+        .catch((err) => console.error('Failed to check application status:', err));
+    }
+  }, [jobId, isAuthenticated, user]);
+
+  const handleApplySuccess = (createdApp) => {
+    setShowApplyModal(false);
+    setHasApplied(true);
+    setApplicationStatus(createdApp.status || 'SUBMITTED');
+    setApplySuccessMsg('Congratulations! Your application has been submitted successfully.');
+    setTimeout(() => setApplySuccessMsg(''), 6000);
+  };
 
   if (loading) {
     return (
@@ -168,17 +198,60 @@ export default function JobDetailsPage() {
 
           {/* Action / Apply CTA */}
           <div className="flex flex-col items-start md:items-end gap-2 md:self-start">
-            <button
-              onClick={() => alert('Application submission workflow will be implemented in Phase 9.')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition-all active:scale-95"
-            >
-              <Sparkles className="w-4 h-4 text-indigo-200" />
-              <span>Apply for Position</span>
-            </button>
-            <span className="text-[11px] text-slate-500">Applications open (Phase 9 preview)</span>
+            {!isAuthenticated ? (
+              <Link
+                to={`/login?redirect=/jobs/${jobId}`}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition-all active:scale-95 text-sm"
+              >
+                <Sparkles className="w-4 h-4 text-indigo-200" />
+                <span>Login to Apply</span>
+              </Link>
+            ) : user?.role === 'JOB_SEEKER' ? (
+              hasApplied ? (
+                <div className="flex flex-col items-start md:items-end gap-1.5">
+                  <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm font-semibold shadow-sm">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>Application Submitted</span>
+                  </div>
+                  {applicationStatus && (
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                      <span>Status:</span>
+                      <ApplicationStatusBadge status={applicationStatus} />
+                    </div>
+                  )}
+                </div>
+              ) : isDeadlinePassed ? (
+                <div className="px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-semibold">
+                  Application Deadline Passed
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowApplyModal(true)}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold shadow-lg shadow-indigo-600/30 transition-all active:scale-95 text-sm"
+                >
+                  <Sparkles className="w-4 h-4 text-indigo-200" />
+                  <span>Apply for Position</span>
+                </button>
+              )
+            ) : (
+              <div className="px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-slate-400 text-xs font-medium">
+                Viewing as {user?.role === 'ADMIN' ? 'Administrator' : 'Recruiter'}
+              </div>
+            )}
+            <span className="text-[11px] text-slate-500">
+              {hasApplied ? 'You have applied to this position' : 'Applications open for eligible candidates'}
+            </span>
           </div>
         </div>
       </div>
+
+      {/* Success banner */}
+      {applySuccessMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-3 animate-fade-in shadow-lg">
+          <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400" />
+          <span>{applySuccessMsg}</span>
+        </div>
+      )}
 
       {/* Details Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -332,6 +405,16 @@ export default function JobDetailsPage() {
           )}
         </div>
       </div>
+
+      {/* Application Form Modal */}
+      {showApplyModal && (
+        <ApplicationForm
+          targetType="JOB"
+          posting={job}
+          onClose={() => setShowApplyModal(false)}
+          onSuccess={handleApplySuccess}
+        />
+      )}
     </div>
   );
 }
