@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, Text, Boolean, DateTime, ForeignKey, JSON, func
+from sqlalchemy import String, Text, Boolean, DateTime, ForeignKey, JSON, Numeric, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base
 
@@ -26,6 +26,8 @@ class Internship(Base):
     location: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     duration: Mapped[str] = mapped_column(String(100), nullable=False)  # e.g., "12 Weeks", "3 Months"
     stipend: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # e.g., "$45/hr", "Paid"
+    stipend_min: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True, index=True)
+    stipend_max: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
     stipend_currency: Mapped[str] = mapped_column(
         String(10),
         default="USD",
@@ -36,7 +38,7 @@ class Internship(Base):
     requirements: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     responsibilities: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     start_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    application_deadline: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    application_deadline: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     internship_type: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
@@ -49,7 +51,8 @@ class Internship(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False
+        nullable=False,
+        index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

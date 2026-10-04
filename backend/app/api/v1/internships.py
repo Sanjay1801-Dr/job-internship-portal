@@ -6,7 +6,14 @@ from app.api.dependencies import get_current_active_user, get_optional_current_u
 from app.database.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
-from app.schemas.internship import InternshipCreate, InternshipResponse, InternshipUpdate
+from app.schemas.internship import (
+    InternshipCreate,
+    InternshipResponse,
+    InternshipUpdate,
+    InternshipTypeFilter,
+    InternshipSortBy,
+)
+from app.schemas.job import SortOrder
 from app.services.internship_service import internship_service
 
 router = APIRouter(prefix="/internships", tags=["Internships"])
@@ -33,32 +40,64 @@ def check_internship_ownership_or_admin(current_user: User, internship_company_i
 
 
 # ==============================================================================
-# Public Internship Listings
+# Public Internship Listings & Search
 # ==============================================================================
 
 @router.get(
     "",
     response_model=PaginatedResponse[InternshipResponse],
-    summary="List internships (Public)",
-    description="Retrieve paginated list of student and early-career internship opportunities with filters.",
+    summary="Search & list internships (Public)",
+    description=(
+        "Retrieve paginated list of student and early-career internship opportunities with filters. "
+        "Supports full-text keyword search across title, description, skills, and employer, "
+        "along with multi-facet filters (location, internship type, stipend range, company) "
+        "and configurable sorting. Defaults to published and active postings."
+    ),
 )
 def list_internships(
     db: DbSession,
-    location: Optional[str] = Query(default=None, description="Filter by location (substring match)"),
-    internship_type: Optional[str] = Query(default=None, description="Filter by type (e.g. FULL_TIME, PART_TIME, REMOTE)"),
+    q: Optional[str] = Query(default=None, description="Free-text search across title, description, requirements, responsibilities, skills, location, company"),
+    location: Optional[str] = Query(default=None, description="Filter by location (case-insensitive substring)"),
+    city: Optional[str] = Query(default=None, description="Filter by city"),
+    state: Optional[str] = Query(default=None, description="Filter by state"),
+    country: Optional[str] = Query(default=None, description="Filter by country"),
+    internship_type: Optional[InternshipTypeFilter] = Query(default=None, description="Filter by internship type (e.g. SUMMER, REMOTE, CO_OP, FULL_TIME)"),
+    company_id: Optional[int] = Query(default=None, ge=1, description="Filter by employer company ID"),
+    company_name: Optional[str] = Query(default=None, description="Filter by employer company name (case-insensitive substring)"),
+    stipend_min: Optional[float] = Query(default=None, ge=0, description="Minimum stipend threshold"),
+    stipend_max: Optional[float] = Query(default=None, ge=0, description="Maximum stipend threshold"),
+    skills: Optional[str] = Query(default=None, description="Filter by skills (single or comma-separated, OR semantics)"),
+    sort_by: Optional[InternshipSortBy] = Query(default=InternshipSortBy.NEWEST, description="Sort order attribute (relevance, newest, oldest, stipend, title, company)"),
+    sort_order: Optional[SortOrder] = Query(default=SortOrder.DESC, description="Sort direction (asc, desc)"),
     is_active: Optional[bool] = Query(default=True, description="Filter active/inactive listings (defaults to True for public)"),
     is_published: Optional[bool] = Query(default=True, description="Filter published listings (defaults to True for public)"),
-    company_id: Optional[int] = Query(default=None, description="Filter by employer company ID"),
-    page: int = Query(default=1, ge=1, description="Page number"),
-    page_size: int = Query(default=10, ge=1, le=100, description="Items per page"),
+    page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
+    page_size: int = Query(default=10, ge=1, le=100, description="Items per page (max 100)"),
 ) -> PaginatedResponse[InternshipResponse]:
+    # Validate stipend range coherence
+    if stipend_min is not None and stipend_max is not None and stipend_min > stipend_max:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="stipend_min cannot be greater than stipend_max.",
+        )
+
     items, total = internship_service.get_multi(
         db,
+        q=q,
         location=location,
-        internship_type=internship_type,
+        city=city,
+        state=state,
+        country=country,
+        internship_type=internship_type.value if internship_type else None,
+        company_id=company_id,
+        company_name=company_name,
+        stipend_min=stipend_min,
+        stipend_max=stipend_max,
+        skills=skills,
+        sort_by=sort_by.value if sort_by else "newest",
+        sort_order=sort_order.value if sort_order else "desc",
         is_active=is_active,
         is_published=is_published,
-        company_id=company_id,
         page=page,
         page_size=page_size,
     )

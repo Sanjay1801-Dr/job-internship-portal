@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 7 Completed
+## 🚀 Current Development Status: Phase 8 Completed
 
-This repository represents the completed **PHASE 7 — Job & Internship Posting Module**:
+This repository represents the completed **PHASE 8 — Search & Advanced Filtering Module**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -81,7 +81,15 @@ This repository represents the completed **PHASE 7 — Job & Internship Posting 
 - [x] Implemented strict salary validation (`salary_min >= 0`, `salary_max >= salary_min`) and negative stipend prevention (Phase 7).
 - [x] Built recruiter management views: `/recruiter/jobs` and `/recruiter/internships` with live CRUD forms and lifecycle badges (Phase 7).
 - [x] Upgraded public portal views: `/jobs`, `/jobs/:jobId`, `/internships`, `/internships/:internshipId` connected to live APIs (Phase 7).
-- [x] Expanded test suite to **77 automated unit, integration, security, and edge-case tests** with 100% pass rate (Phase 7).
+- [x] Implemented production-grade **Search & Advanced Filtering Module** across `/api/v1/jobs` and `/api/v1/internships` (Phase 8).
+- [x] Built case-insensitive keyword matching (`q`) across title, description, requirements, responsibilities, qualifications, location, skills, and company names (Phase 8).
+- [x] Implemented multi-facet filters: location (partial matching), city, state, country, employment type, experience level, internship type, company id/name (Phase 8).
+- [x] Designed mathematical range-overlap filtering for compensation (`salary_min`, `salary_max`, `stipend_min`, `stipend_max`) with strict non-negative and min-le-max validation (Phase 8).
+- [x] Implemented safe whitelist-based sorting (`relevance`, `newest`, `oldest`, `salary`/`stipend`, `title`, `company`) with deterministic secondary tie-breaker (Phase 8).
+- [x] Optimized query execution at database level with joined loading (`joinedload`) to prevent N+1 queries (Phase 8).
+- [x] Created database migration `e1a3b5c7d9f0_add_search_indexes_and_stipend_range.py` with search performance indexes (Phase 8).
+- [x] Upgraded frontend `/jobs` and `/internships` with shareable URL query state (`useSearchParams`), debounced search bar, responsive filter sidebar, mobile drawer, active filter chips, and pagination controls (Phase 8).
+- [x] Expanded test suite to **87 automated unit, integration, and search facet tests** with 100% pass rate (Phase 8).
 
 ---
 

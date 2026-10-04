@@ -6,7 +6,15 @@ from app.api.dependencies import get_current_active_user, get_optional_current_u
 from app.database.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
-from app.schemas.job import JobCreate, JobResponse, JobUpdate
+from app.schemas.job import (
+    JobCreate,
+    JobResponse,
+    JobUpdate,
+    EmploymentTypeFilter,
+    ExperienceLevelFilter,
+    JobSortBy,
+    SortOrder,
+)
 from app.services.job_service import job_service
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -33,34 +41,66 @@ def check_job_ownership_or_admin(current_user: User, job_company_id: int):
 
 
 # ==============================================================================
-# Public Job Listings
+# Public Job Listings & Search
 # ==============================================================================
 
 @router.get(
     "",
     response_model=PaginatedResponse[JobResponse],
-    summary="List job postings (Public)",
-    description="Retrieve paginated list of job openings. Public queries default to published and active postings.",
+    summary="Search & list job postings (Public)",
+    description=(
+        "Retrieve paginated list of job openings matching search criteria. "
+        "Supports full-text keyword search across title, description, skills, and employer, "
+        "along with multi-facet filters (location, employment type, experience level, salary range, company) "
+        "and configurable sorting. Defaults to published and active postings."
+    ),
 )
 def list_jobs(
     db: DbSession,
+    q: Optional[str] = Query(default=None, description="Free-text search across title, description, requirements, responsibilities, skills, location, company"),
     location: Optional[str] = Query(default=None, description="Filter by location (case-insensitive substring)"),
-    employment_type: Optional[str] = Query(default=None, description="Filter by type (e.g., FULL_TIME, CONTRACT, REMOTE)"),
-    experience_level: Optional[str] = Query(default=None, description="Filter by level (e.g., ENTRY, MID, SENIOR)"),
+    city: Optional[str] = Query(default=None, description="Filter by city"),
+    state: Optional[str] = Query(default=None, description="Filter by state"),
+    country: Optional[str] = Query(default=None, description="Filter by country"),
+    employment_type: Optional[EmploymentTypeFilter] = Query(default=None, description="Filter by employment type (e.g. FULL_TIME, CONTRACT, REMOTE)"),
+    experience_level: Optional[ExperienceLevelFilter] = Query(default=None, description="Filter by experience level (e.g. ENTRY, MID, SENIOR, LEAD)"),
+    company_id: Optional[int] = Query(default=None, ge=1, description="Filter by employer company ID"),
+    company_name: Optional[str] = Query(default=None, description="Filter by employer company name (case-insensitive substring)"),
+    salary_min: Optional[float] = Query(default=None, ge=0, description="Minimum salary threshold"),
+    salary_max: Optional[float] = Query(default=None, ge=0, description="Maximum salary budget"),
+    skills: Optional[str] = Query(default=None, description="Filter by skills (single or comma-separated, OR semantics)"),
+    sort_by: Optional[JobSortBy] = Query(default=JobSortBy.NEWEST, description="Sort order attribute (relevance, newest, oldest, salary, title, company)"),
+    sort_order: Optional[SortOrder] = Query(default=SortOrder.DESC, description="Sort direction (asc, desc)"),
     is_active: Optional[bool] = Query(default=True, description="Filter active/inactive listings (defaults to True for public)"),
     is_published: Optional[bool] = Query(default=True, description="Filter published listings (defaults to True for public)"),
-    company_id: Optional[int] = Query(default=None, description="Filter by employer company ID"),
-    page: int = Query(default=1, ge=1, description="Page number"),
-    page_size: int = Query(default=10, ge=1, le=100, description="Items per page"),
+    page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
+    page_size: int = Query(default=10, ge=1, le=100, description="Items per page (max 100)"),
 ) -> PaginatedResponse[JobResponse]:
+    # Validate salary range coherence
+    if salary_min is not None and salary_max is not None and salary_min > salary_max:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="salary_min cannot be greater than salary_max.",
+        )
+
     items, total = job_service.get_multi(
         db,
+        q=q,
         location=location,
-        employment_type=employment_type,
-        experience_level=experience_level,
+        city=city,
+        state=state,
+        country=country,
+        employment_type=employment_type.value if employment_type else None,
+        experience_level=experience_level.value if experience_level else None,
+        company_id=company_id,
+        company_name=company_name,
+        salary_min=salary_min,
+        salary_max=salary_max,
+        skills=skills,
+        sort_by=sort_by.value if sort_by else "newest",
+        sort_order=sort_order.value if sort_order else "desc",
         is_active=is_active,
         is_published=is_published,
-        company_id=company_id,
         page=page,
         page_size=page_size,
     )

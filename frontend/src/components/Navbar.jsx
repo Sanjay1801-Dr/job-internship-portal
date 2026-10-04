@@ -52,7 +52,7 @@ export default function Navbar() {
                     Career<span className="text-indigo-400">Pulse</span>
                   </span>
                   <span className="px-1.5 py-0.5 text-[10px] uppercase font-semibold tracking-wider bg-indigo-500/20 text-indigo-300 rounded border border-indigo-500/30">
-                    Phase 7
+                    Phase 8
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 hidden sm:block">

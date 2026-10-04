@@ -1,6 +1,74 @@
+import enum
 from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
+
+
+class EmploymentTypeFilter(str, enum.Enum):
+    FULL_TIME = "FULL_TIME"
+    PART_TIME = "PART_TIME"
+    CONTRACT = "CONTRACT"
+    INTERNSHIP = "INTERNSHIP"
+    FREELANCE = "FREELANCE"
+    REMOTE = "REMOTE"
+
+    @classmethod
+    def _missing_(cls, value):
+        if isinstance(value, str):
+            val_clean = value.strip().upper()
+            for member in cls:
+                if member.value == val_clean:
+                    return member
+        return None
+
+
+class ExperienceLevelFilter(str, enum.Enum):
+    ENTRY = "ENTRY"
+    MID = "MID"
+    SENIOR = "SENIOR"
+    LEAD = "LEAD"
+    EXECUTIVE = "EXECUTIVE"
+
+    @classmethod
+    def _missing_(cls, value):
+        if isinstance(value, str):
+            val_clean = value.strip().upper()
+            for member in cls:
+                if member.value == val_clean:
+                    return member
+        return None
+
+
+class JobSortBy(str, enum.Enum):
+    RELEVANCE = "relevance"
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    SALARY = "salary"
+    TITLE = "title"
+    COMPANY = "company"
+
+    @classmethod
+    def _missing_(cls, value):
+        if isinstance(value, str):
+            val_clean = value.strip().lower()
+            for member in cls:
+                if member.value == val_clean:
+                    return member
+        return None
+
+
+class SortOrder(str, enum.Enum):
+    ASC = "asc"
+    DESC = "desc"
+
+    @classmethod
+    def _missing_(cls, value):
+        if isinstance(value, str):
+            val_clean = value.strip().lower()
+            for member in cls:
+                if member.value == val_clean:
+                    return member
+        return None
 
 
 class CompanySummaryNested(BaseModel):

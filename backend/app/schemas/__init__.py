@@ -19,6 +19,10 @@ from app.schemas.job import (
     JobResponse,
     JobPublicResponse,
     JobRecruiterResponse,
+    EmploymentTypeFilter,
+    ExperienceLevelFilter,
+    JobSortBy,
+    SortOrder,
 )
 from app.schemas.internship import (
     InternshipBase,
@@ -28,6 +32,8 @@ from app.schemas.internship import (
     InternshipResponse,
     InternshipPublicResponse,
     InternshipRecruiterResponse,
+    InternshipTypeFilter,
+    InternshipSortBy,
 )
 from app.schemas.resume import ResumeBase, ResumeCreate, ResumeRead, ResumeUpdate
 from app.schemas.saved_job import SavedJobBase, SavedJobCreate, SavedJobRead
@@ -81,6 +87,10 @@ __all__ = [
     "JobResponse",
     "JobPublicResponse",
     "JobRecruiterResponse",
+    "EmploymentTypeFilter",
+    "ExperienceLevelFilter",
+    "JobSortBy",
+    "SortOrder",
     "InternshipBase",
     "InternshipCreate",
     "InternshipRead",
@@ -88,6 +98,8 @@ __all__ = [
     "InternshipResponse",
     "InternshipPublicResponse",
     "InternshipRecruiterResponse",
+    "InternshipTypeFilter",
+    "InternshipSortBy",
     "ResumeBase",
     "ResumeCreate",
     "ResumeRead",

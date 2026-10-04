@@ -1,7 +1,49 @@
+import enum
 from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.schemas.job import CompanySummaryNested
+from app.schemas.job import CompanySummaryNested, SortOrder
+
+
+class InternshipTypeFilter(str, enum.Enum):
+    SUMMER = "SUMMER"
+    WINTER = "WINTER"
+    FALL = "FALL"
+    SPRING = "SPRING"
+    CO_OP = "CO_OP"
+    VIRTUAL = "VIRTUAL"
+    YEAR_ROUND = "YEAR_ROUND"
+    FULL_TIME = "FULL_TIME"
+    PART_TIME = "PART_TIME"
+    REMOTE = "REMOTE"
+    HYBRID = "HYBRID"
+
+    @classmethod
+    def _missing_(cls, value):
+        if isinstance(value, str):
+            val_clean = value.strip().upper()
+            for member in cls:
+                if member.value == val_clean:
+                    return member
+        return None
+
+
+class InternshipSortBy(str, enum.Enum):
+    RELEVANCE = "relevance"
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    STIPEND = "stipend"
+    TITLE = "title"
+    COMPANY = "company"
+
+    @classmethod
+    def _missing_(cls, value):
+        if isinstance(value, str):
+            val_clean = value.strip().lower()
+            for member in cls:
+                if member.value == val_clean:
+                    return member
+        return None
 
 
 class InternshipBase(BaseModel):
@@ -10,6 +52,8 @@ class InternshipBase(BaseModel):
     location: str = Field(..., max_length=255, description="Location or Remote")
     duration: str = Field(..., min_length=2, max_length=100, description="e.g. 12 Weeks, 3 Months, Summer 2026")
     stipend: Optional[str] = Field(None, max_length=100, description="Stipend rate or Unpaid/Paid descriptor")
+    stipend_min: Optional[float] = Field(None, ge=0, description="Minimum stipend amount")
+    stipend_max: Optional[float] = Field(None, ge=0, description="Maximum stipend amount")
     stipend_currency: str = Field(default="USD", max_length=10, description="Currency code (USD, INR, etc.)")
     skills: Optional[List[str]] = Field(None, description="Technologies or competencies developed")
     requirements: Optional[str] = Field(None, description="Eligibility requirements and prerequisites")
@@ -57,6 +101,8 @@ class InternshipUpdate(BaseModel):
     location: Optional[str] = Field(None, max_length=255)
     duration: Optional[str] = Field(None, min_length=2, max_length=100)
     stipend: Optional[str] = Field(None, max_length=100)
+    stipend_min: Optional[float] = Field(None, ge=0)
+    stipend_max: Optional[float] = Field(None, ge=0)
     stipend_currency: Optional[str] = Field(None, max_length=10)
     skills: Optional[List[str]] = None
     requirements: Optional[str] = None

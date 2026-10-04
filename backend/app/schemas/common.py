@@ -14,6 +14,7 @@ class PaginatedResponse(BaseModel, Generic[T]):
     page: int = Field(..., ge=1, description="Current page number")
     page_size: int = Field(..., ge=1, description="Number of items per page")
     total_pages: int = Field(..., ge=0, description="Total number of pages available")
+    pages: int = Field(default=0, ge=0, description="Total number of pages (alias for total_pages)")
 
     @classmethod
     def create(cls, items: List[T], total: int, page: int, page_size: int):
@@ -24,4 +25,6 @@ class PaginatedResponse(BaseModel, Generic[T]):
             page=page,
             page_size=page_size,
             total_pages=total_pages,
+            pages=total_pages,
         )
+

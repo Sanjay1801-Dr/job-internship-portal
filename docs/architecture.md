@@ -345,5 +345,55 @@ job-internship-portal/
 - **Automated Test Suite**:
   - **77 unit and integration tests passing** covering job & internship visibility, lifecycle transitions, cross-company isolation, input validation, role permissions, and admin access.
 
+### Phase 8 — Search & Advanced Filtering Module
+- **Phase 8 Goal**: Production-quality Search & Advanced Filtering Module for jobs and internships with database-level querying, multi-facet filtering, safe sorting, pagination, and shareable URL query state.
+- **Search Capabilities**:
+  - **Multi-Field Keyword Search (`q`)**:
+    - Jobs: case-insensitive `ILIKE` across `title`, `description`, `requirements`, `responsibilities`, `qualifications`, `location`, `skills`, and associated `Company.name`.
+    - Internships: case-insensitive `ILIKE` across `title`, `description`, `requirements`, `responsibilities`, `location`, `skills`, and associated `Company.name`.
+    - Safe SQLAlchemy expressions preventing any raw SQL injection.
+  - **Location & Regional Search**:
+    - Direct location partial matching on posting location (`location ILIKE %query%`).
+    - Dedicated filters: `city`, `state`, `country` checked across posting or company records.
+  - **Facet Filters**:
+    - Employment Type: validated enum (`FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERNSHIP`, `FREELANCE`, `REMOTE`).
+    - Experience Level: validated enum (`ENTRY`, `MID`, `SENIOR`, `LEAD`).
+    - Internship Type: validated enum (`FULL_TIME`, `PART_TIME`, `REMOTE`, `HYBRID`, `SUMMER`, `CO_OP`).
+    - Company: `company_id` (integer) and `company_name` (case-insensitive partial matching).
+    - Skills: comma-separated list supporting OR semantics (e.g. `python,javascript,sql`).
+  - **Compensation Range Overlap Filtering**:
+    - Job Salary: `salary_min` ensures `Job.salary_max >= salary_min` or `Job.salary_min >= salary_min`; `salary_max` ensures `Job.salary_min <= salary_max`.
+    - Internship Stipend: `stipend_min` and `stipend_max` evaluated against parsed `Internship.stipend_min` / `Internship.stipend_max` numeric columns.
+    - Validation: non-negative values required (`>= 0`), and `min <= max` strictly enforced (HTTP 422 on violation).
+  - **Safe Whitelist Sorting**:
+    - Allowed fields: `relevance`, `newest`, `oldest`, `salary`/`stipend`, `title`, `company`.
+    - Allowed orders: `asc`, `desc`.
+    - Whitelist mapped directly to SQLAlchemy expressions; default is `newest desc`.
+    - Secondary tie-breaker on `id desc` ensures deterministic page boundaries without jitter.
+  - **Pagination**:
+    - Strict boundary validation: `page >= 1`, `1 <= page_size <= 100`.
+    - Returns standardized pagination metadata: `items`, `page`, `page_size`, `total`, `total_pages`/`pages`.
+- **Database Query Optimization**:
+  - Joined loading (`joinedload(Job.company)`) ensures 0 N+1 queries when returning nested company summaries.
+  - Filtering and pagination happen 100% at the database level (`COUNT` query + `LIMIT`/`OFFSET` query).
+  - Added indexes in migration `e1a3b5c7d9f0_add_search_indexes_and_stipend_range.py`:
+    - `ix_jobs_created_at`
+    - `ix_jobs_application_deadline`
+    - `ix_internships_created_at`
+    - `ix_internships_application_deadline`
+    - `ix_internships_stipend_min`
+- **Frontend Architecture**:
+  - Shareable URL state synchronized via React Router's `useSearchParams`. Refreshing, bookmarking, or sharing URLs preserves full filter/sort/pagination state.
+  - Modular search components in `src/components/search/`:
+    - `JobSearchBar`: Dual-input search with keyword and location inputs.
+    - `JobFilters`: Desktop sidebar and mobile modal with facets for employment type, experience level, salary range, skills, and company name.
+    - `InternshipFilters`: Sidebar and modal with facets for internship type, stipend range, skills, and company name.
+    - `ActiveFilterChips`: Dismissible chips displaying active filters with a one-click "Clear all" action.
+    - `PaginationControls`: Page numbers, previous/next buttons, and items summary.
+    - `SearchEmptyState`: Engaging no-results visual feedback with reset action.
+  - Upgraded `/jobs` and `/internships` pages with loading spinners, result counts ("X jobs found"), and sorting selectors.
+- **Automated Test Suite**:
+  - **87 unit, integration, and search facet tests passing** (100% pass rate) including all 37 Phase 8 search criteria across jobs and internships.
+
 
 

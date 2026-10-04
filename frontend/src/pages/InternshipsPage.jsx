@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Search,
   GraduationCap,
   MapPin,
   Calendar,
@@ -11,62 +10,152 @@ import {
   DollarSign,
   Loader2,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import internshipService from '../services/internshipService';
+import JobSearchBar from '../components/search/JobSearchBar';
+import InternshipFilters from '../components/search/InternshipFilters';
+import ActiveFilterChips from '../components/search/ActiveFilterChips';
+import PaginationControls from '../components/search/PaginationControls';
+import SearchEmptyState from '../components/search/SearchEmptyState';
 
 export default function InternshipsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Primary state derived from URL
   const [internships, setInternships] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
+  const [totalPages, setTotalPages] = useState(1);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Filter inputs
-  const [searchLocation, setSearchLocation] = useState('');
-  const [searchType, setSearchType] = useState('');
+  // Local search bar inputs
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
+  const [locationQuery, setLocationQuery] = useState(searchParams.get('location') || '');
 
-  const fetchInternships = async (targetPage = page) => {
-    setLoading(true);
-    try {
-      const params = {
-        page: targetPage,
-        page_size: pageSize,
-        is_active: true,
-        is_published: true,
-      };
-      if (searchLocation.trim()) params.location = searchLocation.trim();
-      if (searchType) params.internship_type = searchType;
-
-      const data = await internshipService.listInternships(params);
-      setInternships(data.items || []);
-      setTotal(data.total || 0);
-    } catch (err) {
-      console.error('Failed to load public internships:', err);
-    } finally {
-      setLoading(false);
-    }
+  // Current applied filters object extracted from URL
+  const currentFilters = {
+    q: searchParams.get('q') || '',
+    location: searchParams.get('location') || '',
+    internship_type: searchParams.get('internship_type') || '',
+    company_name: searchParams.get('company_name') || '',
+    skills: searchParams.get('skills') || '',
+    stipend_min: searchParams.get('stipend_min') || '',
+    stipend_max: searchParams.get('stipend_max') || '',
+    sort_by: searchParams.get('sort_by') || 'newest',
+    sort_order: searchParams.get('sort_order') || 'desc',
+    page: parseInt(searchParams.get('page') || '1', 10),
+    page_size: parseInt(searchParams.get('page_size') || '10', 10),
   };
 
   useEffect(() => {
-    fetchInternships(1);
-    setPage(1);
-  }, [searchType]);
+    setSearchQuery(searchParams.get('q') || '');
+    setLocationQuery(searchParams.get('location') || '');
+  }, [searchParams]);
+
+  // Fetch internships from backend whenever searchParams change
+  useEffect(() => {
+    let isMounted = true;
+    const fetchInternships = async () => {
+      setLoading(true);
+      try {
+        const page = parseInt(searchParams.get('page') || '1', 10);
+        const pageSize = parseInt(searchParams.get('page_size') || '10', 10);
+        const params = {
+          is_active: true,
+          is_published: true,
+          page,
+          page_size: pageSize,
+          sort_by: searchParams.get('sort_by') || 'newest',
+          sort_order: searchParams.get('sort_order') || 'desc',
+        };
+
+        if (searchParams.get('q')) params.q = searchParams.get('q');
+        if (searchParams.get('location')) params.location = searchParams.get('location');
+        if (searchParams.get('internship_type')) params.internship_type = searchParams.get('internship_type');
+        if (searchParams.get('company_name')) params.company_name = searchParams.get('company_name');
+        if (searchParams.get('skills')) params.skills = searchParams.get('skills');
+        if (searchParams.get('stipend_min')) params.stipend_min = Number(searchParams.get('stipend_min'));
+        if (searchParams.get('stipend_max')) params.stipend_max = Number(searchParams.get('stipend_max'));
+
+        const data = await internshipService.listInternships(params);
+        if (!isMounted) return;
+        setInternships(data.items || []);
+        setTotal(data.total || 0);
+        setTotalPages(data.total_pages || Math.ceil((data.total || 0) / pageSize) || 1);
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Failed to load internships matching search:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchInternships();
+    return () => {
+      isMounted = false;
+    };
+  }, [searchParams]);
+
+  // Update URL helper
+  const updateURLParams = (updates, resetPage = true) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, val]) => {
+      if (val !== null && val !== undefined && val !== '') {
+        next.set(key, val);
+      } else {
+        next.delete(key);
+      }
+    });
+    if (resetPage) {
+      next.set('page', '1');
+    }
+    setSearchParams(next);
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setPage(1);
-    fetchInternships(1);
+    updateURLParams({
+      q: searchQuery.trim(),
+      location: locationQuery.trim(),
+    });
+  };
+
+  const handleFilterChange = (key, value) => {
+    updateURLParams({ [key]: value });
+  };
+
+  const handleRemoveFilter = (key) => {
+    if (key === 'q') setSearchQuery('');
+    if (key === 'location') setLocationQuery('');
+    updateURLParams({ [key]: '' });
+  };
+
+  const handleClearAll = () => {
+    setSearchQuery('');
+    setLocationQuery('');
+    setSearchParams(new URLSearchParams({ page: '1', page_size: '10' }));
+  };
+
+  const handleSortChange = (newSortBy) => {
+    const order = newSortBy === 'oldest' ? 'asc' : 'desc';
+    updateURLParams({ sort_by: newSortBy, sort_order: order }, false);
   };
 
   const handlePageChange = (newPage) => {
-    setPage(newPage);
-    fetchInternships(newPage);
+    const next = new URLSearchParams(searchParams);
+    next.set('page', newPage.toString());
+    setSearchParams(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const totalPages = Math.ceil(total / pageSize) || 1;
+  const internshipSortOptions = [
+    { value: 'newest', label: 'Newest First' },
+    { value: 'oldest', label: 'Oldest First' },
+    { value: 'stipend', label: 'Highest Stipend' },
+    { value: 'title', label: 'Title (A-Z)' },
+    { value: 'company', label: 'Company (A-Z)' },
+    { value: 'relevance', label: 'Most Relevant' },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full space-y-8">
@@ -85,7 +174,7 @@ export default function InternshipsPage() {
               Internship Opportunities
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              Curated student internships, co-ops, and early-career pathways from premier tech employers.
+              Curated student internships, co-ops, and early-career pathways with transparent stipends.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-medium self-start md:self-auto">
@@ -95,200 +184,178 @@ export default function InternshipsPage() {
         </div>
       </div>
 
-      {/* Filter / Search Bar */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl backdrop-blur-md">
-        <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="relative">
-            <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-            <input
-              type="text"
-              placeholder="Location or 'Remote'..."
-              value={searchLocation}
-              onChange={(e) => setSearchLocation(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+      {/* Top Search Bar */}
+      <JobSearchBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        locationQuery={locationQuery}
+        onLocationChange={setLocationQuery}
+        sortBy={currentFilters.sort_by}
+        onSortChange={handleSortChange}
+        sortOptions={internshipSortOptions}
+        onSubmit={handleSearchSubmit}
+        onToggleMobileFilters={() => setMobileFiltersOpen(!mobileFiltersOpen)}
+        isMobileFiltersOpen={mobileFiltersOpen}
+      />
+
+      {/* Active Filter Chips */}
+      <ActiveFilterChips
+        filters={currentFilters}
+        onRemoveFilter={handleRemoveFilter}
+        onClearAll={handleClearAll}
+      />
+
+      {/* Main Grid: Sidebar Filters + Results */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+        {/* Left Sidebar Filter Panel (Desktop) */}
+        <div className="hidden lg:block lg:col-span-1 sticky top-24">
+          <InternshipFilters
+            filters={currentFilters}
+            onChange={handleFilterChange}
+            onReset={handleClearAll}
+          />
+        </div>
+
+        {/* Mobile Filters Drawer */}
+        {mobileFiltersOpen && (
+          <div className="lg:hidden col-span-1">
+            <InternshipFilters
+              filters={currentFilters}
+              onChange={handleFilterChange}
+              onReset={handleClearAll}
             />
           </div>
+        )}
 
-          <div>
-            <select
-              value={searchType}
-              onChange={(e) => setSearchType(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-800/80 border border-slate-700/80 rounded-xl text-sm text-white focus:outline-none focus:border-purple-500"
-            >
-              <option value="">All Internship Types</option>
-              <option value="SUMMER">Summer Internship</option>
-              <option value="WINTER">Winter Internship</option>
-              <option value="FALL">Fall Internship</option>
-              <option value="SPRING">Spring Internship</option>
-              <option value="CO_OP">Co-op Program</option>
-              <option value="VIRTUAL">Virtual / Remote</option>
-              <option value="YEAR_ROUND">Year-Round</option>
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            className="flex items-center justify-center gap-2 py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-sm font-semibold transition shadow-md shadow-purple-600/30"
-          >
-            <Search className="w-4 h-4" />
-            <span>Search Internships</span>
-          </button>
-        </form>
-      </div>
-
-      {/* Content Area */}
-      {loading ? (
-        <div className="min-h-[40vh] flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
-          <p className="text-slate-400 text-sm">Loading curated internships...</p>
-        </div>
-      ) : internships.length === 0 ? (
-        <div className="bg-slate-900/60 rounded-2xl border border-slate-800 p-12 text-center max-w-lg mx-auto">
-          <GraduationCap className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-white mb-1">No Internships Found</h3>
-          <p className="text-slate-400 text-sm mb-4">
-            No active student programs match your current filter criteria.
-          </p>
-          <button
-            onClick={() => {
-              setSearchLocation('');
-              setSearchType('');
-              fetchInternships(1);
-            }}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-          >
-            Clear Search Filters
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-4">
+        {/* Right Listings Column */}
+        <div className="col-span-1 lg:col-span-3 space-y-4">
+          {/* Header Count Bar */}
           <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-            <span>Showing {internships.length} of {total} open opportunities</span>
+            <span>
+              Showing <strong className="text-white font-semibold">{internships.length}</strong> of{' '}
+              <strong className="text-white font-semibold">{total}</strong> cohorts found
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {internships.map((internship) => (
-              <div
-                key={internship.id}
-                className="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-purple-500/50 transition-all flex flex-col justify-between group shadow-lg"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                      {internship.internship_type?.replace('_', ' ')}
-                    </span>
-                    {internship.duration && (
-                      <span className="text-xs text-slate-400 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        {internship.duration}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="text-lg font-bold text-white mb-2 leading-snug group-hover:text-purple-400 transition-colors font-['Plus_Jakarta_Sans']">
-                    <Link to={`/internships/${internship.id}`}>{internship.title}</Link>
-                  </h3>
-
-                  <div className="space-y-1.5 text-xs text-slate-400 mb-4">
-                    {internship.company && (
-                      <div className="flex items-center gap-2 text-slate-300 font-medium">
-                        <Building2 className="w-3.5 h-3.5 text-purple-400" />
-                        <Link
-                          to={`/company/${internship.company.id}`}
-                          className="hover:underline"
-                        >
-                          {internship.company.name}
-                        </Link>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{internship.location}</span>
-                    </div>
-                    {internship.start_date && (
-                      <div className="flex items-center gap-2">
-                        <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Starts: {internship.start_date}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-slate-400 line-clamp-3 mb-4 leading-relaxed">
-                    {internship.description}
-                  </p>
-
-                  {/* Stipend pill */}
-                  <div className="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs mb-3">
-                    <span className="text-slate-400 block text-[10px] uppercase font-mono">
-                      Stipend / Compensation
-                    </span>
-                    <span className="text-emerald-400 font-semibold flex items-center gap-1 mt-0.5">
-                      <DollarSign className="w-3.5 h-3.5" />
-                      {internship.stipend !== null && internship.stipend !== undefined
-                        ? internship.stipend > 0
-                          ? `${internship.stipend_currency || 'USD'} ${internship.stipend.toLocaleString()}`
-                          : 'Unpaid / Experience'
-                        : 'Competitive / Unspecified'}
-                    </span>
-                  </div>
-
-                  {internship.skills && internship.skills.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1 mb-4">
-                      {internship.skills.slice(0, 4).map((skill, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-0.5 rounded bg-slate-800 text-[11px] text-slate-400 border border-slate-700/40"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
-                  <span className="text-[11px] text-slate-500">
-                    {new Date(internship.created_at).toLocaleDateString()}
-                  </span>
-                  <Link
-                    to={`/internships/${internship.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600/80 hover:bg-purple-600 text-white text-xs font-semibold shadow-md transition-all active:scale-95"
+          {/* Results Area */}
+          {loading ? (
+            <div className="min-h-[40vh] flex flex-col items-center justify-center gap-3">
+              <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
+              <p className="text-slate-400 text-sm">Searching available internship cohorts...</p>
+            </div>
+          ) : internships.length === 0 ? (
+            <SearchEmptyState
+              title="No Internship Cohorts Found"
+              message="No student programs match your current filter parameters. Try clearing your filters or changing your search criteria."
+              onReset={handleClearAll}
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {internships.map((internship) => (
+                  <div
+                    key={internship.id}
+                    className="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-purple-500/50 transition-all flex flex-col justify-between group shadow-lg"
                   >
-                    <span>View Details</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                          {internship.internship_type?.replace('_', ' ')}
+                        </span>
+                        {internship.duration && (
+                          <span className="text-xs text-slate-400 flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            {internship.duration}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-lg font-bold text-white mb-2 leading-snug group-hover:text-purple-400 transition-colors font-['Plus_Jakarta_Sans']">
+                        <Link to={`/internships/${internship.id}`}>{internship.title}</Link>
+                      </h3>
+
+                      <div className="space-y-1.5 text-xs text-slate-400 mb-4">
+                        {internship.company && (
+                          <div className="flex items-center gap-2 text-slate-300 font-medium">
+                            <Building2 className="w-3.5 h-3.5 text-purple-400" />
+                            <Link
+                              to={`/company/${internship.company.id}`}
+                              className="hover:underline"
+                            >
+                              {internship.company.name}
+                            </Link>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{internship.location}</span>
+                        </div>
+                        {internship.start_date && (
+                          <div className="flex items-center gap-2">
+                            <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                            <span>Starts: {new Date(internship.start_date).toLocaleDateString()}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-400 line-clamp-3 mb-4 leading-relaxed">
+                        {internship.description}
+                      </p>
+
+                      {/* Stipend pill */}
+                      <div className="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs mb-3">
+                        <span className="text-slate-400 block text-[10px] uppercase font-mono">
+                          Stipend / Compensation
+                        </span>
+                        <span className="text-emerald-400 font-semibold flex items-center gap-1 mt-0.5">
+                          <DollarSign className="w-3.5 h-3.5" />
+                          {internship.stipend !== null && internship.stipend !== undefined
+                            ? internship.stipend
+                            : 'Competitive / Unspecified'}
+                        </span>
+                      </div>
+
+                      {internship.skills && internship.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1 mb-4">
+                          {internship.skills.slice(0, 4).map((skill, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded bg-slate-800 text-[11px] text-slate-400 border border-slate-700/40"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+                      <span className="text-[11px] text-slate-500">
+                        {new Date(internship.created_at).toLocaleDateString()}
+                      </span>
+                      <Link
+                        to={`/internships/${internship.id}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600/80 hover:bg-purple-600 text-white text-xs font-semibold shadow-md transition-all active:scale-95"
+                      >
+                        <span>View Details</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+
+              {/* Pagination */}
+              <PaginationControls
+                page={currentFilters.page}
+                totalPages={totalPages}
+                total={total}
+                onPageChange={handlePageChange}
+              />
+            </div>
+          )}
         </div>
-      )}
-
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-6">
-          <button
-            onClick={() => handlePageChange(page - 1)}
-            disabled={page <= 1}
-            className="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          <span className="text-xs text-slate-400 px-3">
-            Page <span className="text-white font-semibold">{page}</span> of{' '}
-            <span className="text-white font-semibold">{totalPages}</span>
-          </span>
-
-          <button
-            onClick={() => handlePageChange(page + 1)}
-            disabled={page >= totalPages}
-            className="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

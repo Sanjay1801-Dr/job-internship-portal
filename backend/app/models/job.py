@@ -52,7 +52,8 @@ class Job(Base):
     qualifications: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     application_deadline: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
-        nullable=True
+        nullable=True,
+        index=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False, index=True)
     is_published: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False, index=True)
@@ -60,7 +61,8 @@ class Job(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
-        nullable=False
+        nullable=False,
+        index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
