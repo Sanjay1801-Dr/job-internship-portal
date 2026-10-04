@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.models.resume import Resume
     from app.models.application import Application
     from app.models.saved_job import SavedJob
+    from app.models.profile import JobseekerProfile
 
 
 class UserRole(str, enum.Enum):
@@ -74,6 +75,12 @@ class User(Base):
         "SavedJob",
         back_populates="user",
         cascade="all, delete-orphan"
+    )
+    profile: Mapped[Optional["JobseekerProfile"]] = relationship(
+        "JobseekerProfile",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self) -> str:

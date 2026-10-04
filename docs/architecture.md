@@ -163,6 +163,7 @@ job-internship-portal/
 │   │   ├── api/          # Route handlers & endpoints (v1 health, auth, users, etc.)
 │   │   │   └── v1/       # Version 1 API routers
 │   │   │       ├── auth.py        # Authentication & session router
+│   │   │       ├── profile.py     # Jobseeker profile & portfolio router
 │   │   │       ├── health.py      # Microservice health check
 │   │   │       ├── users.py       # User profile operations
 │   │   │       ├── companies.py   # Employer profiles
@@ -177,6 +178,7 @@ job-internship-portal/
 │   │   │   └── init_db.py# Safe table creation utility
 │   │   ├── models/       # SQLAlchemy 2.0 ORM models
 │   │   │   ├── user.py
+│   │   │   ├── profile.py    # JobseekerProfile, Skill, Education, Experience, Project, Certification
 │   │   │   ├── company.py
 │   │   │   ├── job.py
 │   │   │   ├── internship.py
@@ -185,6 +187,7 @@ job-internship-portal/
 │   │   │   └── saved_job.py
 │   │   ├── schemas/      # Pydantic v2 validation DTOs
 │   │   │   ├── auth.py   # Registration, login, token schemas
+│   │   │   ├── profile.py# Profile, skills, education, experience, project schemas
 │   │   │   ├── user.py
 │   │   │   ├── company.py
 │   │   │   ├── job.py
@@ -194,6 +197,7 @@ job-internship-portal/
 │   │   │   └── saved_job.py
 │   │   ├── services/     # Business logic layer
 │   │   │   ├── auth_service.py
+│   │   │   ├── profile_service.py
 │   │   │   ├── user_service.py
 │   │   │   ├── company_service.py
 │   │   │   ├── job_service.py
@@ -204,6 +208,7 @@ job-internship-portal/
 │   │   ├── test_api.py
 │   │   ├── test_auth.py
 │   │   ├── test_database.py
+│   │   ├── test_profile.py
 │   │   ├── test_schemas.py
 │   │   └── test_v1_api.py
 │   ├── requirements.txt  # Python backend dependencies
@@ -215,22 +220,29 @@ job-internship-portal/
 └── README.md             # Project documentation and developer guide
 ```
 
-## 4. Current Phase: Phase 4
-- **Phase 4 Goal**: Authentication & Authorization.
-- Secure password hashing using modern **Argon2id** (`argon2-cffi`).
-- Asymmetric/symmetric JSON Web Tokens (**JWT**) with `sub`, `role`, `email`, `iat`, and `exp` claims.
-- Production authentication endpoints under `/api/v1/auth/`:
-  - `POST /register`: Registers `JOB_SEEKER` or `RECRUITER` with company affiliation validation and rejection of `ADMIN` self-registration.
-  - `POST /login`: Credential verification against Argon2 hashes, emitting standard Bearer tokens.
-  - `GET /me`: Returns authenticated profile, guaranteeing zero leakage of `password_hash`.
-  - `POST /refresh`: Safe token renewal mechanism.
-  - `POST /logout`: Stateless token invalidation instruction.
-- Role-based authorization (`JOB_SEEKER`, `RECRUITER`, `ADMIN`):
-  - Recruiter company resource authorization (recruiters cannot create, modify, or delete another company's jobs/internships).
-  - Admin-only routes for user directory listing and administrative user creation.
-- Frontend Auth Foundation:
-  - `authService.js`: API methods, token persistence, profile caching in `localStorage`.
-  - `AuthContext.jsx`: Global authentication provider and `useAuth` hook.
-  - Axios request/response interceptor injecting Bearer tokens and gracefully handling 401s without infinite redirect loops.
-- 47 automated tests passing with 100% test success rate.
+## 4. Current Phase: Phase 5
+- **Phase 5 Goal**: Jobseeker Profile Module.
+- **Data Models**:
+  - `JobseekerProfile`: Personal bio, headline, location, contact, and portfolio links.
+  - `Skill` & `JobseekerSkill`: Normalized skills with proficiency tiers and years of experience.
+  - `Education`: Degree, institution, field of study, timeline, and academic standing.
+  - `WorkExperience`: Employment history with company, role, type, dates, and accomplishments.
+  - `Project`: Portfolio projects with technologies, repository link, and live demonstration URL.
+  - `Certification`: Industry credentials, issuing authority, timeline, and verification URL.
+- **RESTful Endpoints** under `/api/v1/profile`:
+  - Profile: `GET /me`, `POST /`, `PUT /me`, `DELETE /me`
+  - Subsections: CRUD for skills, education, experience, projects, and certifications.
+  - Completion: `GET /me/completion` returning a 0 - 100% deterministic profile strength score.
+- **Authorization & Security**:
+  - Exclusively restricted to authenticated `JOB_SEEKER` users via `require_job_seeker`.
+  - Recruiter and Admin access strictly forbidden (`HTTP 403`).
+  - Cross-user data isolation enforced; client-provided IDs never trusted for ownership.
+- **Alembic Database Migration**:
+  - Revision `a7f8e32c9101_add_jobseeker_profile_module.py` creating all 7 tables, foreign keys, and indexes.
+- **Frontend Portfolio UI**:
+  - `/profile` route protected by `ProtectedRoute`.
+  - Interactive profile strength meter with live progress bar and section checklist pills.
+  - Modular section managers for Skills, Education, Experience, Projects, and Certifications.
+- **56 automated unit and integration tests passing** with 100% test success rate.
+
 

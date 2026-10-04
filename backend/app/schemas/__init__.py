@@ -8,6 +8,28 @@ from app.schemas.resume import ResumeBase, ResumeCreate, ResumeRead, ResumeUpdat
 from app.schemas.saved_job import SavedJobBase, SavedJobCreate, SavedJobRead
 from app.schemas.application import ApplicationBase, ApplicationCreate, ApplicationRead, ApplicationUpdate, ApplicationStatus
 from app.schemas.auth import UserRegister, LoginRequest, TokenResponse, RefreshTokenRequest, MessageResponse
+from app.schemas.profile import (
+    SkillResponse,
+    JobseekerSkillCreate,
+    JobseekerSkillUpdate,
+    JobseekerSkillResponse,
+    EducationCreate,
+    EducationUpdate,
+    EducationResponse,
+    WorkExperienceCreate,
+    WorkExperienceUpdate,
+    WorkExperienceResponse,
+    ProjectCreate,
+    ProjectUpdate,
+    ProjectResponse,
+    CertificationCreate,
+    CertificationUpdate,
+    CertificationResponse,
+    ProfileCreate,
+    ProfileUpdate,
+    ProfileResponse,
+    ProfileCompletionResponse,
+)
 
 __all__ = [
     "HealthResponse",
@@ -51,4 +73,25 @@ __all__ = [
     "TokenResponse",
     "RefreshTokenRequest",
     "MessageResponse",
+    "SkillResponse",
+    "JobseekerSkillCreate",
+    "JobseekerSkillUpdate",
+    "JobseekerSkillResponse",
+    "EducationCreate",
+    "EducationUpdate",
+    "EducationResponse",
+    "WorkExperienceCreate",
+    "WorkExperienceUpdate",
+    "WorkExperienceResponse",
+    "ProjectCreate",
+    "ProjectUpdate",
+    "ProjectResponse",
+    "CertificationCreate",
+    "CertificationUpdate",
+    "CertificationResponse",
+    "ProfileCreate",
+    "ProfileUpdate",
+    "ProfileResponse",
+    "ProfileCompletionResponse",
 ]
+

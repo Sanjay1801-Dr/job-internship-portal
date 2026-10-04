@@ -5,6 +5,17 @@ from app.models.internship import Internship
 from app.models.resume import Resume
 from app.models.saved_job import SavedJob
 from app.models.application import Application, ApplicationStatus
+from app.models.profile import (
+    JobseekerProfile,
+    Skill,
+    JobseekerSkill,
+    Education,
+    WorkExperience,
+    Project,
+    Certification,
+    ProficiencyLevel,
+    ExperienceType,
+)
 
 __all__ = [
     "User",
@@ -16,4 +27,14 @@ __all__ = [
     "SavedJob",
     "Application",
     "ApplicationStatus",
+    "JobseekerProfile",
+    "Skill",
+    "JobseekerSkill",
+    "Education",
+    "WorkExperience",
+    "Project",
+    "Certification",
+    "ProficiencyLevel",
+    "ExperienceType",
 ]
+

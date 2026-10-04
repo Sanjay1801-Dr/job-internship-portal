@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 4 Completed
+## 🚀 Current Development Status: Phase 5 Completed
 
-This repository represents the completed **PHASE 4 — Authentication and Authorization**:
+This repository represents the completed **PHASE 5 — Jobseeker Profile Module**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -59,10 +59,13 @@ This repository represents the completed **PHASE 4 — Authentication and Author
 - [x] Created authentication API endpoints: `/register`, `/login`, `/me`, `/refresh`, `/logout` (Phase 4).
 - [x] Enforced role-based access control (`JOB_SEEKER`, `RECRUITER`, `ADMIN`) across API routes (Phase 4).
 - [x] Protected employer routes (`jobs`, `internships`, `companies`) ensuring recruiters only modify resources belonging to their affiliated company (Phase 4).
-- [x] Restricted administrative user operations (`POST /api/v1/users`, `GET /api/v1/users`) to `ADMIN` (Phase 4).
-- [x] Established frontend auth foundation (`authService.js`, `AuthContext.jsx`, Axios JWT interceptors) (Phase 4).
-- [x] Expanded automated test suite to **47 unit, integration, and security tests** with 100% pass rate (Phase 4).
-- [x] Preserved backward compatibility for Phase 1 frontend connectivity and Phase 1-3 test fixtures (Phase 4).
+- [x] Designed normalized models for `JobseekerProfile`, `Skill`, `JobseekerSkill`, `Education`, `WorkExperience`, `Project`, and `Certification` (Phase 5).
+- [x] Created database migration `a7f8e32c9101_add_jobseeker_profile_module.py` for profile entities (Phase 5).
+- [x] Built REST API router under `/api/v1/profile` with 13 endpoints for profile, skills, education, experience, projects, and certifications (Phase 5).
+- [x] Implemented a deterministic 0 - 100% profile completion score algorithm with section breakdown (Phase 5).
+- [x] Enforced strict candidate-only authorization via `require_job_seeker` and cross-user data isolation (Phase 5).
+- [x] Created responsive frontend portfolio management at `/profile` with live strength progress bar, section forms, and route protection (Phase 5).
+- [x] Expanded test suite to **56 automated unit, integration, and security tests** with 100% pass rate (Phase 5).
 
 ---
 
