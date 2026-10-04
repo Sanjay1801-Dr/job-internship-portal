@@ -1,7 +1,11 @@
-"""
-Database Connection & Session Management Module.
+from app.database.base import Base
+from app.database.session import engine, SessionLocal, get_db
+from app.database.init_db import init_db
 
-Note:
-Full database engine setup, session factories, and connection pooling
-will be initialized in Phase 2 during schema and migration setup.
-"""
+__all__ = [
+    "Base",
+    "engine",
+    "SessionLocal",
+    "get_db",
+    "init_db",
+]

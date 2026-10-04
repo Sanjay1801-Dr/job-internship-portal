@@ -1,7 +1,19 @@
-"""
-SQLAlchemy ORM Models Package.
+from app.models.user import User, UserRole
+from app.models.company import Company
+from app.models.job import Job
+from app.models.internship import Internship
+from app.models.resume import Resume
+from app.models.saved_job import SavedJob
+from app.models.application import Application, ApplicationStatus
 
-Note:
-Database models (Users, Jobs, Internships, Applications, Profiles)
-will be introduced in Phase 2.
-"""
+__all__ = [
+    "User",
+    "UserRole",
+    "Company",
+    "Job",
+    "Internship",
+    "Resume",
+    "SavedJob",
+    "Application",
+    "ApplicationStatus",
+]

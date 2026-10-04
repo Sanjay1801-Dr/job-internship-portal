@@ -29,11 +29,17 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
-    # Database & Security Placeholders (Configured for future phases)
-    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/job_portal_db"
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/job_portal"
     SECRET_KEY: str = "temporary-development-secret-key-replace-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def assemble_db_connection(cls, v: str) -> str:
+        if isinstance(v, str) and v.startswith("postgresql://"):
+            return v.replace("postgresql://", "postgresql+psycopg2://", 1)
+        return v
 
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"),

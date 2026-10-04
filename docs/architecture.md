@@ -22,11 +22,115 @@ The Full-Stack Job & Internship Portal is designed as a decoupled, multi-tier we
                                      v
                       +-----------------------------+
                       |       Data Tier (DB)        |
-                      |       PostgreSQL            |
+                      |   PostgreSQL + Alembic      |
                       +-----------------------------+
 ```
 
-## 2. Directory Structure
+## 2. Phase 2 Database Architecture & Entity Relationships
+
+```mermaid
+erDiagram
+    USERS ||--o{ RESUMES : owns
+    USERS ||--o{ APPLICATIONS : submits
+    USERS ||--o{ SAVED_JOBS : saves
+    COMPANIES ||--o{ USERS : employs_recruiters
+    COMPANIES ||--o{ JOBS : posts
+    COMPANIES ||--o{ INTERNSHIPS : hosts
+    JOENS ||--o{ APPLICATIONS : receives
+    JOBS ||--o{ SAVED_JOBS : bookmarked_in
+    INTERNSHIPS ||--o{ APPLICATIONS : receives
+    RESUMES ||--o{ APPLICATIONS : attached_to
+
+    USERS {
+        int id PK
+        string full_name
+        string email UK
+        string password_hash
+        enum role
+        string phone
+        string profile_image
+        boolean is_active
+        boolean is_verified
+        int company_id FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    COMPANIES {
+        int id PK
+        string name
+        text description
+        string website
+        string industry
+        string company_size
+        string location
+        string logo_url
+        datetime created_at
+        datetime updated_at
+    }
+
+    JOBS {
+        int id PK
+        int company_id FK
+        string title
+        text description
+        string location
+        string employment_type
+        string experience_level
+        decimal salary_min
+        decimal salary_max
+        json skills
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    INTERNSHIPS {
+        int id PK
+        int company_id FK
+        string title
+        text description
+        string location
+        string duration
+        string stipend
+        json skills
+        string internship_type
+        boolean is_active
+        datetime created_at
+        datetime updated_at
+    }
+
+    APPLICATIONS {
+        int id PK
+        int user_id FK
+        int job_id FK
+        int internship_id FK
+        int resume_id FK
+        enum status
+        datetime applied_at
+        datetime updated_at
+    }
+
+    RESUMES {
+        int id PK
+        int user_id FK
+        string file_name
+        string file_url
+        string file_type
+        boolean is_primary
+        datetime uploaded_at
+        datetime updated_at
+    }
+
+    SAVED_JOBS {
+        int id PK
+        int user_id FK
+        int job_id FK
+        datetime created_at
+    }
+```
+
+## 3. Directory Structure
 
 ```
 job-internship-portal/
@@ -35,7 +139,7 @@ job-internship-portal/
 │   ├── src/
 │   │   ├── assets/       # Media, images, SVGs
 │   │   ├── components/   # Reusable UI & layout components
-│   │   ├── context/      # React contexts (Auth, Theme, etc. in future phases)
+│   │   ├── context/      # React contexts (Auth, Theme)
 │   │   ├── hooks/        # Custom React hooks
 │   │   ├── layouts/      # Page layout wrappers (e.g. MainLayout)
 │   │   ├── pages/        # Route page views (Home, Jobs, Internships, Login, Register)
@@ -47,32 +151,56 @@ job-internship-portal/
 │   │   └── main.jsx      # Entry point
 │   ├── .env.example      # Frontend environment variable template
 │   ├── package.json      # Dependencies and scripts
-│   ├── tailwind.config.js# Tailwind configuration
 │   └── vite.config.js    # Vite configuration
 │
 ├── backend/              # FastAPI REST backend
+│   ├── alembic/          # Database migrations engine
+│   │   ├── versions/     # Migration revisions
+│   │   │   └── 0dd1ef6062fe_initial_schema.py
+│   │   └── env.py        # Alembic environment runner
+│   ├── alembic.ini       # Alembic CLI configuration
 │   ├── app/
 │   │   ├── api/          # Route handlers & endpoints (v1 health, etc.)
 │   │   ├── core/         # Settings, security, config
-│   │   ├── database/     # DB engine and session handling
-│   │   ├── models/       # SQLAlchemy ORM models (Phase 2+)
-│   │   ├── schemas/      # Pydantic schemas / DTOs
+│   │   ├── database/     # DB engine, sessionmaker, base, init_db
+│   │   │   ├── base.py   # Declarative Base
+│   │   │   ├── session.py# Engine & get_db dependency
+│   │   │   └── init_db.py# Safe table creation utility
+│   │   ├── models/       # SQLAlchemy 2.0 ORM models
+│   │   │   ├── user.py
+│   │   │   ├── company.py
+│   │   │   ├── job.py
+│   │   │   ├── internship.py
+│   │   │   ├── application.py
+│   │   │   ├── resume.py
+│   │   │   └── saved_job.py
+│   │   ├── schemas/      # Pydantic v2 validation DTOs
+│   │   │   ├── user.py
+│   │   │   ├── company.py
+│   │   │   ├── job.py
+│   │   │   ├── internship.py
+│   │   │   ├── application.py
+│   │   │   ├── resume.py
+│   │   │   └── saved_job.py
 │   │   ├── services/     # Business logic layer
 │   │   ├── utils/        # Utility functions
 │   │   └── main.py       # FastAPI application entrypoint
 │   ├── tests/            # Test suite (pytest)
+│   │   ├── test_api.py
+│   │   ├── test_database.py
+│   │   └── test_schemas.py
 │   ├── requirements.txt  # Python backend dependencies
 │   └── .env.example      # Backend environment variable template
 │
-├── docs/                 # Project documentation & architectural plans
+├── docs/                 # Documentation & architectural diagrams
 ├── .gitignore            # Git ignore specification
 ├── .env.example          # Root environment template
 └── README.md             # Project documentation and developer guide
 ```
 
-## 3. Current Phase: Phase 1
-- **Phase 1 Goal**: Foundation and initial setup.
-- Scaffolding backend and frontend with clean modular architectures.
-- Verified health-check and root endpoints.
-- Modern landing page with responsive navigation and basic routing.
-- Zero future-phase leakage (no database tables or premature auth logic).
+## 4. Current Phase: Phase 2
+- **Phase 2 Goal**: Database Design and Setup.
+- Designed 7 core SQLAlchemy 2.0 models with strict foreign keys, cascading deletions, unique constraints, and check constraints.
+- Generated initial Alembic migration (`0dd1ef6062fe_initial_schema.py`) supporting full PostgreSQL DDL.
+- Built comprehensive Pydantic v2 schemas for all models.
+- Established 15 automated pytest test cases covering constraints, relationships, schemas, and API health.
