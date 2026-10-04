@@ -220,7 +220,9 @@ job-internship-portal/
 └── README.md             # Project documentation and developer guide
 ```
 
-## 4. Current Phase: Phase 5
+## 4. Completed Phases
+
+### Phase 5 — Jobseeker Profile Module
 - **Phase 5 Goal**: Jobseeker Profile Module.
 - **Data Models**:
   - `JobseekerProfile`: Personal bio, headline, location, contact, and portfolio links.
@@ -233,16 +235,55 @@ job-internship-portal/
   - Profile: `GET /me`, `POST /`, `PUT /me`, `DELETE /me`
   - Subsections: CRUD for skills, education, experience, projects, and certifications.
   - Completion: `GET /me/completion` returning a 0 - 100% deterministic profile strength score.
-- **Authorization & Security**:
-  - Exclusively restricted to authenticated `JOB_SEEKER` users via `require_job_seeker`.
-  - Recruiter and Admin access strictly forbidden (`HTTP 403`).
-  - Cross-user data isolation enforced; client-provided IDs never trusted for ownership.
+
+### Phase 6 — Recruiter & Company Module
+- **Phase 6 Goal**: Recruiter & Company Management Module.
+- **Data Model Enhancements**:
+  - `Company`:
+    - `id` (PK), `name` (Unique, Indexed), `legal_name`, `description`, `industry`, `company_size`, `founded_year`.
+    - Location & Contact: `website`, `email`, `phone`, `location`, `city`, `state`, `country`.
+    - Branding & Social: `logo_url`, `linkedin_url`, `github_url`, `twitter_url`.
+    - Operational status: `is_active` (Boolean), `created_at`, `updated_at`.
+    - Relationships: `recruiters` (`User.company_id`), `jobs`, `internships`.
+  - `CompanySize` Enum: `STARTUP` (1-10), `SMALL` (11-50), `MEDIUM` (51-200), `LARGE` (201-1000), `ENTERPRISE` (1000+).
+- **Recruiter-Company Relationship & Authorization Matrix**:
+  - `JOB_SEEKER`: Can browse public company directory (`GET /api/v1/companies`) and view public company profiles (`GET /api/v1/companies/{id}`). Strictly prohibited from creating, modifying, or deleting companies (`HTTP 403`).
+  - `RECRUITER`: Can create an employer profile (`POST /api/v1/companies`) if not already associated (auto-links recruiter). Can view and update their own company via `/api/v1/companies/me` or `/api/v1/companies/{id}`. Prohibited from modifying or deleting another recruiter's company (`HTTP 403`). Cannot create duplicate company associations (`HTTP 409`).
+  - `ADMIN`: Full management capability across all company records.
+- **Company Profile Completion Algorithm**:
+  - Deterministic 0% - 100% weighted score:
+    - Company Name: 15%
+    - Description: 15%
+    - Industry: 10%
+    - Company Size: 10%
+    - Website: 10%
+    - Location (location or city): 10%
+    - Logo URL: 10%
+    - Founded Year: 5%
+    - Social Links (LinkedIn, GitHub, or Twitter): 5%
+    - Contact Information (email or phone): 10%
+    - Total: 100%
+  - Returns percentage, completed sections list, and missing sections checklist.
+- **Company Summary Dashboard**:
+  - Endpoint `GET /api/v1/companies/me/summary` provides company metadata, profile completion, and counts of active job postings, internship cohorts, and affiliated recruiting team members.
+- **RESTful Endpoints** under `/api/v1/companies`:
+  - `GET /api/v1/companies` (Public, paginated, filtered by name, industry, size, location, active status)
+  - `GET /api/v1/companies/{company_id}` (Public company details)
+  - `GET /api/v1/companies/me` (Recruiter own company profile)
+  - `GET /api/v1/companies/me/summary` (Recruiter dashboard summary stats)
+  - `GET /api/v1/companies/me/completion` (Recruiter completion score and checklist)
+  - `POST /api/v1/companies` (Recruiter / Admin company creation)
+  - `PUT /api/v1/companies/me` & `PATCH /api/v1/companies/me` (Recruiter update own company)
+  - `PUT /api/v1/companies/{company_id}` & `PATCH /api/v1/companies/{company_id}` (Protected update by ID)
+  - `DELETE /api/v1/companies/{company_id}` (Protected cascade delete)
 - **Alembic Database Migration**:
-  - Revision `a7f8e32c9101_add_jobseeker_profile_module.py` creating all 7 tables, foreign keys, and indexes.
-- **Frontend Portfolio UI**:
-  - `/profile` route protected by `ProtectedRoute`.
-  - Interactive profile strength meter with live progress bar and section checklist pills.
-  - Modular section managers for Skills, Education, Experience, Projects, and Certifications.
-- **56 automated unit and integration tests passing** with 100% test success rate.
+  - Revision `c8e19f2a4b3d_add_recruiter_company_fields.py` chained on `a7f8e32c9101`.
+- **Frontend Architecture**:
+  - `/companies`: Public directory with live search and filter controls.
+  - `/company/:companyId`: Public employer profile with brand overview, contact details, and statistics.
+  - `/recruiter/company`: Protected recruiter dashboard with onboarding form (if unlinked) and profile management with strength meter.
+  - Modular components: `CompanyHeader`, `CompanyForm`, `CompanyCompletion`, `CompanyOverview`, `CompanySocialLinks`.
+- **Automated Test Suite**:
+  - **68 unit and integration tests passing** covering all public, recruiter, admin, validation, completion, and cross-company isolation rules.
 
 

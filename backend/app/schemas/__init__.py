@@ -1,7 +1,16 @@
 from app.schemas.health import HealthResponse, RootMessageResponse
 from app.schemas.common import PaginatedResponse
 from app.schemas.user import UserBase, UserCreate, UserRead, UserUpdate, UserResponse, UserRole
-from app.schemas.company import CompanyBase, CompanyCreate, CompanyRead, CompanyUpdate, CompanyResponse
+from app.schemas.company import (
+    CompanyBase,
+    CompanyCreate,
+    CompanyRead,
+    CompanyUpdate,
+    CompanyResponse,
+    CompanySize,
+    CompanyCompletionResponse,
+    CompanySummaryResponse,
+)
 from app.schemas.job import JobBase, JobCreate, JobRead, JobUpdate, JobResponse
 from app.schemas.internship import InternshipBase, InternshipCreate, InternshipRead, InternshipUpdate, InternshipResponse
 from app.schemas.resume import ResumeBase, ResumeCreate, ResumeRead, ResumeUpdate
@@ -46,6 +55,9 @@ __all__ = [
     "CompanyRead",
     "CompanyUpdate",
     "CompanyResponse",
+    "CompanySize",
+    "CompanyCompletionResponse",
+    "CompanySummaryResponse",
     "JobBase",
     "JobCreate",
     "JobRead",

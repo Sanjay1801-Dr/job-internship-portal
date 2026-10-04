@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 5 Completed
+## 🚀 Current Development Status: Phase 6 Completed
 
-This repository represents the completed **PHASE 5 — Jobseeker Profile Module**:
+This repository represents the completed **PHASE 6 — Recruiter & Company Module**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -65,7 +65,15 @@ This repository represents the completed **PHASE 5 — Jobseeker Profile Module*
 - [x] Implemented a deterministic 0 - 100% profile completion score algorithm with section breakdown (Phase 5).
 - [x] Enforced strict candidate-only authorization via `require_job_seeker` and cross-user data isolation (Phase 5).
 - [x] Created responsive frontend portfolio management at `/profile` with live strength progress bar, section forms, and route protection (Phase 5).
-- [x] Expanded test suite to **56 automated unit, integration, and security tests** with 100% pass rate (Phase 5).
+- [x] Extended `Company` model with corporate identity, location, contact, branding, and social links (Phase 6).
+- [x] Implemented normalized `CompanySize` enum (`STARTUP`, `SMALL`, `MEDIUM`, `LARGE`, `ENTERPRISE`) with backwards-compatible range validation (Phase 6).
+- [x] Created database migration `c8e19f2a4b3d_add_recruiter_company_fields.py` for company entity updates (Phase 6).
+- [x] Built recruiter company endpoints: `/api/v1/companies/me`, `/me/summary`, `/me/completion` with strict ownership checks (Phase 6).
+- [x] Implemented deterministic 0 - 100% company profile completion scoring with checklist breakdown (Phase 6).
+- [x] Implemented recruiter automatic organization linking upon company creation and cross-company isolation (Phase 6).
+- [x] Created public companies directory (`/companies`), public company view (`/company/:id`), and recruiter management dashboard (`/recruiter/company`) (Phase 6).
+- [x] Built modular frontend components: `CompanyHeader`, `CompanyForm`, `CompanyCompletion`, `CompanyOverview`, and `CompanySocialLinks` (Phase 6).
+- [x] Expanded test suite to **68 automated unit, integration, and security tests** with 100% pass rate (Phase 6).
 
 ---
 
@@ -244,14 +252,18 @@ copy .env.example .env
 
 ## 🗺️ Routing Map
 
-| Route | View Component | Description |
-| :--- | :--- | :--- |
-| `/` | `HomePage` | Primary landing page featuring hero section, key metrics, live backend status monitor, and CTAs. |
-| `/jobs` | `JobsPage` | Job search and directory view with filter controls and job cards. |
-| `/internships` | `InternshipsPage` | Curated student internship and co-op cohort view with stipend and eligibility details. |
-| `/login` | `LoginPage` | User login portal (prepared for Phase 2 JWT authentication). |
-| `/register` | `RegisterPage` | Account registration portal with role selector (Candidate vs. Recruiter). |
-| `*` | `NotFoundPage` | 404 fallback page. |
+| Route | View Component | Access Role | Description |
+| :--- | :--- | :--- | :--- |
+| `/` | `HomePage` | Public | Primary landing page featuring hero section, key metrics, live backend status monitor, and CTAs. |
+| `/jobs` | `JobsPage` | Public | Job search and directory view with filter controls and job cards. |
+| `/internships` | `InternshipsPage` | Public | Curated student internship and co-op cohort view with stipend and eligibility details. |
+| `/companies` | `CompaniesPage` | Public | Directory of hiring employers with search by name, industry, size, and location. |
+| `/company/:companyId` | `CompanyDetailsPage` | Public | Public company profile displaying brand header, mission, contact, and posting statistics. |
+| `/login` | `LoginPage` | Public | User authentication entrypoint with JWT issue. |
+| `/register` | `RegisterPage` | Public | Account registration portal with role selector (Candidate vs. Recruiter). |
+| `/profile` | `ProfilePage` | `JOB_SEEKER` | Candidate profile management: bio, skills, education, experience, projects, certifications, and completion meter. |
+| `/recruiter/company` | `CompanyManagementPage` | `RECRUITER`, `ADMIN` | Employer organization management: corporate identity, branding, contact info, and profile strength meter. |
+| `*` | `NotFoundPage` | Public | 404 fallback page. |
 
 ---
 

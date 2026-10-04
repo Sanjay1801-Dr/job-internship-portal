@@ -14,10 +14,15 @@ export default function Navbar() {
     { name: 'Home', path: '/' },
     { name: 'Search Jobs', path: '/jobs' },
     { name: 'Find Internships', path: '/internships' },
+    { name: 'Companies', path: '/companies' },
   ];
 
   if (isAuthenticated && user?.role === 'JOB_SEEKER') {
     navLinks.push({ name: 'My Profile', path: '/profile' });
+  }
+
+  if (isAuthenticated && (user?.role === 'RECRUITER' || user?.role === 'ADMIN')) {
+    navLinks.push({ name: 'My Company', path: '/recruiter/company' });
   }
 
   const isActive = (path) => {
@@ -45,7 +50,7 @@ export default function Navbar() {
                     Career<span className="text-indigo-400">Pulse</span>
                   </span>
                   <span className="px-1.5 py-0.5 text-[10px] uppercase font-semibold tracking-wider bg-indigo-500/20 text-indigo-300 rounded border border-indigo-500/30">
-                    Phase 5
+                    Phase 6
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 hidden sm:block">
@@ -83,6 +88,11 @@ export default function Navbar() {
                 <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 text-xs text-slate-300 border border-slate-700/50">
                   <User className="w-3.5 h-3.5 text-indigo-400" />
                   <span className="font-medium text-white">{user?.full_name?.split(' ')[0] || 'User'}</span>
+                  {user?.role && (
+                    <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-slate-700/80 text-indigo-300">
+                      {user.role === 'JOB_SEEKER' ? 'Candidate' : user.role === 'RECRUITER' ? 'Recruiter' : 'Admin'}
+                    </span>
+                  )}
                 </span>
                 <button
                   onClick={handleLogout}

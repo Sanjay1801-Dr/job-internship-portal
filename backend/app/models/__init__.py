@@ -1,5 +1,5 @@
 from app.models.user import User, UserRole
-from app.models.company import Company
+from app.models.company import Company, CompanySize
 from app.models.job import Job
 from app.models.internship import Internship
 from app.models.resume import Resume
@@ -21,6 +21,7 @@ __all__ = [
     "User",
     "UserRole",
     "Company",
+    "CompanySize",
     "Job",
     "Internship",
     "Resume",
