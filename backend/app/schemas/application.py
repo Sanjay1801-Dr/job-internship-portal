@@ -1,8 +1,23 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.models.application import ApplicationStatus, VALID_STATUS_TRANSITIONS
 from app.schemas.resume import ResumeSummary
+
+
+class StatusHistoryItem(BaseModel):
+    id: int
+    application_id: int
+    old_status: Optional[str] = None
+    new_status: str
+    changed_by: Optional[int] = Field(None, description="User ID who made the change")
+    changed_by_id: Optional[int] = None
+    changed_by_name: Optional[str] = None
+    changed_by_role: Optional[str] = None
+    changed_at: datetime
+    comment: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ApplicationBase(BaseModel):
@@ -36,6 +51,11 @@ class InternshipApplicationCreate(BaseModel):
 
 class ApplicationStatusUpdate(BaseModel):
     status: ApplicationStatus = Field(..., description="Target status for the application")
+    comment: Optional[str] = Field(None, max_length=1000, description="Optional comment or notes for this status change (max 1,000 characters)")
+
+
+class ApplicationWithdrawRequest(BaseModel):
+    reason: Optional[str] = Field(None, max_length=1000, description="Optional candidate withdrawal reason (max 1,000 characters)")
 
 
 class ApplicationUpdate(BaseModel):
@@ -87,6 +107,8 @@ class ApplicationResponse(BaseModel):
     withdrawn_at: Optional[datetime] = None
     applicant: Optional[ApplicantSummary] = None
     posting: Optional[PostingSummary] = None
+    latest_status_change: Optional[StatusHistoryItem] = None
+    status_history: Optional[List[StatusHistoryItem]] = None
 
     model_config = ConfigDict(from_attributes=True)
 

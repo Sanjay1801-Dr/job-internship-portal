@@ -3,8 +3,9 @@ from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from fastapi.responses import FileResponse
 from sqlalchemy import or_
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from app.models.application import Application, ApplicationStatus, VALID_STATUS_TRANSITIONS
+from app.models.application_status_history import ApplicationStatusHistory
 from app.models.company import Company
 from app.models.job import Job
 from app.models.internship import Internship
@@ -17,6 +18,7 @@ from app.schemas.application import (
     ApplicationListItem,
     ApplicantSummary,
     PostingSummary,
+    StatusHistoryItem,
 )
 from app.schemas.resume import ResumeSummary
 
@@ -108,6 +110,17 @@ class ApplicationService:
             applicant_email_snapshot=user.email,
         )
         db.add(application)
+        db.flush()
+
+        # Phase 11: Create initial status history audit record
+        initial_history = ApplicationStatusHistory(
+            application_id=application.id,
+            old_status=None,
+            new_status=ApplicationStatus.SUBMITTED,
+            changed_by_id=user.id,
+            comment="Application submitted by candidate.",
+        )
+        db.add(initial_history)
         db.commit()
         db.refresh(application)
         return application
@@ -190,6 +203,17 @@ class ApplicationService:
             applicant_email_snapshot=user.email,
         )
         db.add(application)
+        db.flush()
+
+        # Phase 11: Create initial status history audit record
+        initial_history = ApplicationStatusHistory(
+            application_id=application.id,
+            old_status=None,
+            new_status=ApplicationStatus.SUBMITTED,
+            changed_by_id=user.id,
+            comment="Application submitted by candidate.",
+        )
+        db.add(initial_history)
         db.commit()
         db.refresh(application)
         return application
@@ -248,6 +272,7 @@ class ApplicationService:
                 joinedload(Application.job).joinedload(Job.company),
                 joinedload(Application.internship).joinedload(Internship.company),
                 joinedload(Application.resume),
+                selectinload(Application.status_history).joinedload(ApplicationStatusHistory.user),
             )
             .filter(Application.id == application_id)
             .first()
@@ -297,6 +322,7 @@ class ApplicationService:
         db: Session,
         application_id: int,
         user: User,
+        reason: Optional[str] = None,
     ) -> Application:
         """Allow a candidate to withdraw their own active application."""
         if user.role != UserRole.JOB_SEEKER:
@@ -311,6 +337,8 @@ class ApplicationService:
                 joinedload(Application.user),
                 joinedload(Application.job).joinedload(Job.company),
                 joinedload(Application.internship).joinedload(Internship.company),
+                joinedload(Application.resume),
+                selectinload(Application.status_history).joinedload(ApplicationStatusHistory.user),
             )
             .filter(Application.id == application_id)
             .first()
@@ -344,8 +372,20 @@ class ApplicationService:
                 detail=f"Cannot withdraw an application that has already been finalized ({application.status.value})."
             )
 
+        clean_reason = reason.strip() if reason and reason.strip() else None
+        old_status = application.status
         application.status = ApplicationStatus.WITHDRAWN
         application.withdrawn_at = datetime.now(timezone.utc)
+        application.updated_at = datetime.now(timezone.utc)
+
+        history = ApplicationStatusHistory(
+            application_id=application.id,
+            old_status=old_status,
+            new_status=ApplicationStatus.WITHDRAWN,
+            changed_by_id=user.id,
+            comment=clean_reason or "Application withdrawn by candidate.",
+        )
+        db.add(history)
         db.commit()
         db.refresh(application)
         return application
@@ -426,8 +466,9 @@ class ApplicationService:
         application_id: int,
         new_status: ApplicationStatus,
         user: User,
+        comment: Optional[str] = None,
     ) -> Application:
-        """Update an application status with role, company ownership, and state transition validation."""
+        """Update an application status with role, company ownership, state transition, and audit history."""
         if user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -440,6 +481,8 @@ class ApplicationService:
                 joinedload(Application.user),
                 joinedload(Application.job).joinedload(Job.company),
                 joinedload(Application.internship).joinedload(Internship.company),
+                joinedload(Application.resume),
+                selectinload(Application.status_history).joinedload(ApplicationStatusHistory.user),
             )
             .filter(Application.id == application_id)
             .first()
@@ -467,6 +510,13 @@ class ApplicationService:
                     detail="You are not authorized to update applications for another company."
                 )
 
+        # Candidate withdrawal is candidate-controlled
+        if new_status == ApplicationStatus.WITHDRAWN:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only the candidate can withdraw their application."
+            )
+
         # Transition validation
         current_status = application.status
         if current_status == ApplicationStatus.WITHDRAWN:
@@ -475,15 +525,32 @@ class ApplicationService:
                 detail="Cannot change status of a withdrawn application."
             )
 
+        if new_status == current_status:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Application is already in {current_status.value} status."
+            )
+
         allowed_next = VALID_STATUS_TRANSITIONS.get(current_status, set())
-        if new_status != current_status and new_status not in allowed_next:
+        if new_status not in allowed_next:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid status transition from {current_status.value} to {new_status.value}."
             )
 
+        clean_comment = comment.strip() if comment and comment.strip() else None
+        old_status = current_status
         application.status = new_status
         application.updated_at = datetime.now(timezone.utc)
+
+        history = ApplicationStatusHistory(
+            application_id=application.id,
+            old_status=old_status,
+            new_status=new_status,
+            changed_by_id=user.id,
+            comment=clean_comment,
+        )
+        db.add(history)
         db.commit()
         db.refresh(application)
         return application
@@ -532,7 +599,49 @@ class ApplicationService:
         return query.first()
 
     @classmethod
-    def format_application_response(cls, app: Application) -> ApplicationResponse:
+    def get_application_history(
+        cls,
+        db: Session,
+        application_id: int,
+        user: User,
+    ) -> List[ApplicationStatusHistory]:
+        """
+        Retrieve append-only status change audit history for an application.
+        Authorization:
+        - Jobseeker: can only view history for their own application.
+        - Recruiter: can only view history for applications belonging to their company.
+        - Admin: global read access.
+        """
+        app = cls.get_application_by_id(db, application_id, user)
+        history = (
+            db.query(ApplicationStatusHistory)
+            .options(joinedload(ApplicationStatusHistory.user))
+            .filter(ApplicationStatusHistory.application_id == app.id)
+            .order_by(ApplicationStatusHistory.changed_at.asc(), ApplicationStatusHistory.id.asc())
+            .all()
+        )
+        return history
+
+    @classmethod
+    def format_status_history_item(cls, history: ApplicationStatusHistory) -> StatusHistoryItem:
+        """Format an ApplicationStatusHistory model instance into a safe StatusHistoryItem schema."""
+        changed_by_name = history.user.full_name if history.user else None
+        changed_by_role = history.user.role.value if history.user else None
+        return StatusHistoryItem(
+            id=history.id,
+            application_id=history.application_id,
+            old_status=history.old_status,
+            new_status=history.new_status,
+            changed_by=history.changed_by_id,
+            changed_by_id=history.changed_by_id,
+            changed_by_name=changed_by_name,
+            changed_by_role=changed_by_role,
+            changed_at=history.changed_at,
+            comment=history.comment,
+        )
+
+    @classmethod
+    def format_application_response(cls, app: Application, include_history: bool = False) -> ApplicationResponse:
         """Format Application model into enriched ApplicationResponse schema."""
         applicant_summary = None
         if app.user:
@@ -590,6 +699,14 @@ class ApplicationService:
             resume_type = app.resume.mime_type
             resume_size = app.resume.file_size
 
+        latest_status_change = None
+        status_history_items = None
+        if hasattr(app, "status_history") and app.status_history:
+            latest = app.status_history[-1]
+            latest_status_change = cls.format_status_history_item(latest)
+            if include_history:
+                status_history_items = [cls.format_status_history_item(h) for h in app.status_history]
+
         return ApplicationResponse(
             id=app.id,
             user_id=app.user_id,
@@ -610,6 +727,8 @@ class ApplicationService:
             withdrawn_at=app.withdrawn_at,
             applicant=applicant_summary,
             posting=posting_summary,
+            latest_status_change=latest_status_change,
+            status_history=status_history_items,
         )
 
     @classmethod

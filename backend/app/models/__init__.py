@@ -5,6 +5,7 @@ from app.models.internship import Internship
 from app.models.resume import Resume
 from app.models.saved_job import SavedJob
 from app.models.application import Application, ApplicationStatus
+from app.models.application_status_history import ApplicationStatusHistory
 from app.models.profile import (
     JobseekerProfile,
     Skill,
@@ -28,6 +29,7 @@ __all__ = [
     "SavedJob",
     "Application",
     "ApplicationStatus",
+    "ApplicationStatusHistory",
     "JobseekerProfile",
     "Skill",
     "JobseekerSkill",

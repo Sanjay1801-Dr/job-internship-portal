@@ -1,6 +1,6 @@
 import enum
 from datetime import datetime
-from typing import Optional, TYPE_CHECKING
+from typing import Optional, List, TYPE_CHECKING
 from sqlalchemy import DateTime, ForeignKey, Enum as SQLAlchemyEnum, UniqueConstraint, CheckConstraint, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 from app.database.base import Base
@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.models.job import Job
     from app.models.internship import Internship
     from app.models.resume import Resume
+    from app.models.application_status_history import ApplicationStatusHistory
 
 
 class ApplicationStatus(str, enum.Enum):
@@ -154,6 +155,12 @@ class Application(Base):
     job: Mapped[Optional["Job"]] = relationship("Job", back_populates="applications")
     internship: Mapped[Optional["Internship"]] = relationship("Internship", back_populates="applications")
     resume: Mapped[Optional["Resume"]] = relationship("Resume", back_populates="applications")
+    status_history: Mapped[List["ApplicationStatusHistory"]] = relationship(
+        "ApplicationStatusHistory",
+        back_populates="application",
+        order_by="ApplicationStatusHistory.changed_at.asc(), ApplicationStatusHistory.id.asc()",
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self) -> str:
         target = f"job_id={self.job_id}" if self.job_id else f"internship_id={self.internship_id}"

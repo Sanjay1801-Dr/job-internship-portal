@@ -40,6 +40,8 @@ erDiagram
     JOBS ||--o{ SAVED_JOBS : bookmarked_in
     INTERNSHIPS ||--o{ APPLICATIONS : receives
     RESUMES ||--o{ APPLICATIONS : attached_to
+    APPLICATIONS ||--o{ APPLICATION_STATUS_HISTORY : tracks_history
+    USERS ||--o{ APPLICATION_STATUS_HISTORY : logs_status_changes
 
     USERS {
         int id PK
@@ -127,6 +129,16 @@ erDiagram
         int user_id FK
         int job_id FK
         datetime created_at
+    }
+
+    APPLICATION_STATUS_HISTORY {
+        int id PK
+        int application_id FK
+        string old_status
+        string new_status
+        int changed_by_id FK
+        datetime changed_at
+        text comment
     }
 ```
 
@@ -494,3 +506,50 @@ job-internship-portal/
   - `Navbar`: Added "My Resumes" navigation link for `JOB_SEEKER` and upgraded system badge to `Phase 10`.
 - **Automated Test Suite**:
   - **127 unit, integration, and security tests passing** (100% pass rate) with 28 comprehensive Phase 10 test criteria covering upload validation, magic bytes, ownership isolation, default switching, replace/delete safety, and recruiter company access control.
+
+### Phase 11 Part 1 — Application Tracking: Backend, Status History & APIs
+- **Phase 11 Part 1 Goal**: Immutable status audit trail, centralized transition validation, recruiter comments, candidate withdrawal reasons, and enhanced tracking APIs.
+- **Data Model (`ApplicationStatusHistory`)**:
+  - `id` (`Integer`, PK, autoincrement): Unique status event identifier.
+  - `application_id` (`Integer`, FK -> `applications.id` on delete CASCADE, indexed): Target application.
+  - `old_status` (`String(50)`, nullable): Previous application status (`None` for initial creation).
+  - `new_status` (`String(50)`, not null): Updated application status.
+  - `changed_by_id` (`Integer`, FK -> `users.id` on delete SET NULL, indexed): Actor performing the transition.
+  - `changed_at` (`DateTime(timezone=True)`, server_default=now(), indexed): Audit timestamp.
+  - `comment` (`Text`, nullable): Recruiter status note or candidate withdrawal reason (validated up to 1,000 characters).
+  - Relationship on `Application`: `status_history` (`order_by="ApplicationStatusHistory.changed_at.asc(), ApplicationStatusHistory.id.asc()"`).
+  - Append-only design: No update or deletion APIs exist for audit history records.
+- **Status Transition Rules & Lifecycle Guardrails**:
+  - **Initial Submission**:
+    - Automatically records initial history entry (`old_status=None`, `new_status=SUBMITTED`, `changed_by_id=candidate.id`).
+  - **Recruiter Status Advancement**:
+    - Normal progression: `SUBMITTED` -> `UNDER_REVIEW` -> `SHORTLISTED` -> `INTERVIEW` -> `ACCEPTED`.
+    - Active rejection: `SUBMITTED` -> `REJECTED`, `UNDER_REVIEW` -> `REJECTED`, `SHORTLISTED` -> `REJECTED`, `INTERVIEW` -> `REJECTED`.
+    - Reopening: `REJECTED` -> `UNDER_REVIEW` allowed for candidate reconsideration.
+    - Terminal restrictions: `ACCEPTED` cannot transition to other statuses.
+    - Same-status rejection: Attempting to transition to the current status returns `HTTP 400 Bad Request`.
+    - Recruiter cannot manually set `status="WITHDRAWN"` via `PATCH /status` (`HTTP 400`).
+  - **Candidate Withdrawal**:
+    - Controlled exclusively by candidate via `POST /api/v1/applications/{application_id}/withdraw`.
+    - Optional withdrawal reason (max 1,000 characters) recorded in audit history.
+    - Terminal statuses (`ACCEPTED`, `SELECTED`, `REJECTED`) and already `WITHDRAWN` applications cannot be withdrawn (`HTTP 400`).
+    - Recruiters and foreign candidates cannot withdraw (`HTTP 403`).
+- **Authorization & Scoped Access Control**:
+  - **Candidate (Jobseeker)**:
+    - Can only view details and audit history for their own applications (`user_id == current_user.id`). Foreign requests return `HTTP 403 Forbidden`.
+  - **Recruiter**:
+    - Can only view details, audit history, and update status for applications belonging to their company (`current_user.company_id == posting.company_id`). Foreign company requests return `HTTP 403 Forbidden`.
+  - **Administrator**:
+    - Global review oversight across applications and status histories.
+- **Tracking & History APIs**:
+  - `GET /api/v1/applications/{application_id}/history`: Returns safe chronological list of `StatusHistoryItem` (id, old_status, new_status, changed_by, changed_at, comment).
+  - `PATCH /api/v1/applications/{application_id}/status`: Recruiter status transition endpoint accepting optional `comment` (max 1,000 characters). Returns updated application with `latest_status_change` and `status_history`.
+  - `POST /api/v1/applications/{application_id}/withdraw`: Candidate withdrawal endpoint accepting optional `reason` (max 1,000 characters). Returns updated application.
+  - `GET /api/v1/applications/{application_id}`: Returns enriched `ApplicationResponse` including `latest_status_change` and full `status_history`.
+  - `GET /api/v1/applications/me`: Candidate tracking query supporting status filtering (`status=...`) and pagination (`page`, `page_size`).
+  - `GET /api/v1/applications/company`: Recruiter tracking query supporting database-level filtering by `status`, `job_id`, `internship_id` (and query aliases `job`, `internship`), `application_type`, and pagination.
+- **Alembic Database Migration**:
+  - Revision `b4d6f8a0c2e3_add_application_status_history.py` chained on `a3c5e7b9d1f2`.
+  - Creates table `application_status_history` with foreign key constraints, column indexes, and composite index `ix_application_status_history_app_changed`.
+- **Automated Test Suite**:
+  - **149 unit, integration, and security tests passing** (100% pass rate) with 22 new Phase 11 Part 1 tests in `backend/tests/test_application_tracking.py`.

@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -11,6 +11,8 @@ from app.schemas.application import (
     JobApplicationCreate,
     InternshipApplicationCreate,
     ApplicationStatusUpdate,
+    ApplicationWithdrawRequest,
+    StatusHistoryItem,
     ApplicationResponse,
 )
 from app.schemas.common import PaginatedResponse
@@ -133,18 +135,22 @@ def get_company_applications(
     status: Optional[ApplicationStatus] = Query(None, description="Filter by application status"),
     job_id: Optional[int] = Query(None, description="Filter by specific job ID"),
     internship_id: Optional[int] = Query(None, description="Filter by specific internship ID"),
+    job: Optional[int] = Query(None, description="Alias for job_id"),
+    internship: Optional[int] = Query(None, description="Alias for internship_id"),
     application_type: Optional[str] = Query(None, description="Filter by type ('JOB' or 'INTERNSHIP')"),
     page: int = Query(1, ge=1, description="Page number"),
     page_size: int = Query(10, ge=1, le=100, description="Items per page"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> PaginatedResponse[ApplicationResponse]:
+    effective_job_id = job_id or job
+    effective_internship_id = internship_id or internship
     items, total = application_service.get_company_applications(
         db=db,
         user=current_user,
         status_filter=status,
-        job_id=job_id,
-        internship_id=internship_id,
+        job_id=effective_job_id,
+        internship_id=effective_internship_id,
         application_type=application_type,
         page=page,
         page_size=page_size,
@@ -170,7 +176,27 @@ def get_application(
         application_id=application_id,
         user=current_user,
     )
-    return application_service.format_application_response(app)
+    return application_service.format_application_response(app, include_history=True)
+
+
+@router.get(
+    "/{application_id}/history",
+    response_model=List[StatusHistoryItem],
+    status_code=status.HTTP_200_OK,
+    summary="Get Application Status History",
+    description="Returns the append-only chronological status audit trail for an application. Accessible only by the owning candidate, the recruiter of the posting company, or an administrator.",
+)
+def get_application_history(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+) -> List[StatusHistoryItem]:
+    history_records = application_service.get_application_history(
+        db=db,
+        application_id=application_id,
+        user=current_user,
+    )
+    return [application_service.format_status_history_item(h) for h in history_records]
 
 
 @router.post(
@@ -178,19 +204,22 @@ def get_application(
     response_model=ApplicationResponse,
     status_code=status.HTTP_200_OK,
     summary="Withdraw Application",
-    description="Allows a candidate to withdraw their own submitted/active application.",
+    description="Allows a candidate to withdraw their own submitted/active application with optional reason.",
 )
 def withdraw_application(
     application_id: int,
+    payload: Optional[ApplicationWithdrawRequest] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> ApplicationResponse:
+    reason = payload.reason if payload else None
     app = application_service.withdraw_application(
         db=db,
         application_id=application_id,
         user=current_user,
+        reason=reason,
     )
-    return application_service.format_application_response(app)
+    return application_service.format_application_response(app, include_history=True)
 
 
 @router.patch(
@@ -198,7 +227,7 @@ def withdraw_application(
     response_model=ApplicationResponse,
     status_code=status.HTTP_200_OK,
     summary="Update Application Status",
-    description="Allows a recruiter of the owning company (or admin) to update an application review status.",
+    description="Allows a recruiter of the owning company (or admin) to update an application review status with an optional comment.",
 )
 def update_application_status(
     application_id: int,
@@ -211,8 +240,9 @@ def update_application_status(
         application_id=application_id,
         new_status=payload.status,
         user=current_user,
+        comment=payload.comment,
     )
-    return application_service.format_application_response(app)
+    return application_service.format_application_response(app, include_history=True)
 
 
 @router.get(
