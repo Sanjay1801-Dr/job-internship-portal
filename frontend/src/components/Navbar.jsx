@@ -30,6 +30,10 @@ export default function Navbar() {
     navLinks.push({ name: 'Applications', path: '/recruiter/applications' });
   }
 
+  if (isAuthenticated && user?.role === 'ADMIN') {
+    navLinks.push({ name: 'Admin', path: '/admin' });
+  }
+
   const isActive = (path) => {
     return location.pathname === path;
   };
@@ -55,7 +59,7 @@ export default function Navbar() {
                     Career<span className="text-indigo-400">Pulse</span>
                   </span>
                   <span className="px-1.5 py-0.5 text-[10px] uppercase font-semibold tracking-wider bg-indigo-500/20 text-indigo-300 rounded border border-indigo-500/30">
-                    Phase 10
+                    Phase 12
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 hidden sm:block">

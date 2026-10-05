@@ -553,3 +553,46 @@ job-internship-portal/
   - Creates table `application_status_history` with foreign key constraints, column indexes, and composite index `ix_application_status_history_app_changed`.
 - **Automated Test Suite**:
   - **149 unit, integration, and security tests passing** (100% pass rate) with 22 new Phase 11 Part 1 tests in `backend/tests/test_application_tracking.py`.
+
+### Phase 12 — Admin Dashboard & Platform Oversight
+- **Phase 12 Goal**: Comprehensive, production-grade administrative dashboard and management platform for oversight of users, companies, job postings, internships, and candidate applications with real aggregated database metrics and secure moderation controls.
+- **Admin Authorization & RBAC Guardrails**:
+  - Uses existing `UserRole.ADMIN` with FastAPI dependency `require_admin` (`dependencies=[Depends(require_admin)]`).
+  - Jobseekers and recruiters receive `HTTP 403 Forbidden` on all `/api/v1/admin/*` endpoints.
+  - Frontend route protection enforces `allowedRoles={['ADMIN']}` using `<ProtectedRoute>`.
+  - Self-deactivation prevention: Admins cannot deactivate their own administrative accounts (`HTTP 400 Bad Request`).
+  - Deactivated user enforcement: Deactivated accounts are blocked at token authentication (`HTTP 403 Forbidden`).
+- **Admin API Endpoints (`/api/v1/admin`)**:
+  - `GET /api/v1/admin/dashboard/stats`: Returns real database aggregations:
+    - User counts: `total_users`, `total_jobseekers`, `total_recruiters`
+    - Company counts: `total_companies`
+    - Posting counts: `total_jobs`, `active_jobs`, `published_jobs`, `total_internships`, `active_internships`, `published_internships`
+    - Application totals: `total_applications` and status breakdowns (`submitted_applications`, `under_review_applications`, `shortlisted_applications`, `interview_applications`, `accepted_applications`, `rejected_applications`, `withdrawn_applications`).
+  - `GET /api/v1/admin/dashboard/recent-activity`: Top 10 latest records across user registrations, jobs, internships, and candidate applications.
+  - `GET /api/v1/admin/users`: User directory with pagination, search by name/email, role filtering (`JOB_SEEKER`, `RECRUITER`, `ADMIN`), and active/inactive status filtering.
+  - `GET /api/v1/admin/users/{user_id}`: Full role-aware profile details (candidate profile/skills/education/experience or recruiter company association) without password hashes or sensitive tokens.
+  - `PATCH /api/v1/admin/users/{user_id}/status`: Activate or deactivate user accounts.
+  - `GET /api/v1/admin/companies`: Company directory with search, active/inactive filtering, and pagination.
+  - `GET /api/v1/admin/companies/{company_id}`: Company profile with recruiter affiliations, active job count, active internship count, and completion score.
+  - `PATCH /api/v1/admin/companies/{company_id}/status`: Safe company activation/deactivation preserving posting history and applications.
+  - `GET /api/v1/admin/jobs`: Job directory with search, company search, status filtering, active filtering, and applicant counts.
+  - `GET /api/v1/admin/jobs/{job_id}`: Enriched job details with applicant count.
+  - `PATCH /api/v1/admin/jobs/{job_id}/{publish|unpublish|activate|deactivate}`: Authoritative job moderation preserving lifecycle validation.
+  - `GET /api/v1/admin/internships`: Internship directory with search, company search, status filtering, active filtering, and applicant counts.
+  - `GET /api/v1/admin/internships/{internship_id}`: Enriched internship details with applicant count.
+  - `PATCH /api/v1/admin/internships/{internship_id}/{publish|unpublish|activate|deactivate}`: Authoritative internship moderation.
+  - `GET /api/v1/admin/applications`: Global application monitoring across all postings and companies with candidate search, company search, status filter, type filter, and pagination.
+  - `GET /api/v1/admin/applications/{application_id}`: Enriched application details with candidate profile, opportunity info, attached resume metadata, and full `status_history` audit timeline.
+- **Frontend Architecture & Navigation**:
+  - `frontend/src/services/adminService.js`: Centralized Axios client for all admin dashboard, user, company, job, internship, and application APIs.
+  - `frontend/src/components/admin/AdminNav.jsx`: Reusable admin sub-navigation bar (Overview, Users, Companies, Jobs, Internships, Applications).
+  - `frontend/src/pages/admin/AdminDashboardPage.jsx`: Real metrics overview, application pipeline status breakdown cards, and recent activity feeds.
+  - `frontend/src/pages/admin/AdminUsersPage.jsx`: User search, role filter, status filter, pagination, user details modal, and account activation/deactivation confirmation dialog.
+  - `frontend/src/pages/admin/AdminCompaniesPage.jsx`: Company search, status filter, pagination, company details modal with recruiters, and activation/deactivation dialog.
+  - `frontend/src/pages/admin/AdminJobsPage.jsx`: Job search, company filter, status filter, active filter, pagination, details modal, and moderation actions (`publish`/`unpublish`, `activate`/`deactivate`).
+  - `frontend/src/pages/admin/AdminInternshipsPage.jsx`: Internship search, company filter, status filter, active filter, pagination, details modal, and moderation actions.
+  - `frontend/src/pages/admin/AdminApplicationsPage.jsx`: Platform-wide application monitoring, candidate search, status filter, type filter, company search, details modal with attached resume download, and `<ApplicationStatusTimeline>` audit history.
+  - `Navbar.jsx`: Added "Admin" link for `ADMIN` role users and updated badge to `Phase 12`.
+- **Automated Test Suite**:
+  - **181 total tests passing** (100% pass rate) with 32 comprehensive tests in `backend/tests/test_admin.py` covering authorization, metrics aggregation, recent activity, user/company/job/internship/application management, and sensitive field omission.
+

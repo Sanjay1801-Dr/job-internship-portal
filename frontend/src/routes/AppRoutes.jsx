@@ -20,6 +20,12 @@ import RecruiterApplicationsPage from '../pages/RecruiterApplicationsPage';
 import ResumesPage from '../pages/ResumesPage';
 import NotFoundPage from '../pages/NotFoundPage';
 import ProtectedRoute from './ProtectedRoute';
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminUsersPage from '../pages/admin/AdminUsersPage';
+import AdminCompaniesPage from '../pages/admin/AdminCompaniesPage';
+import AdminJobsPage from '../pages/admin/AdminJobsPage';
+import AdminInternshipsPage from '../pages/admin/AdminInternshipsPage';
+import AdminApplicationsPage from '../pages/admin/AdminApplicationsPage';
 
 export default function AppRoutes() {
   return (
@@ -116,6 +122,56 @@ export default function AppRoutes() {
         <Route
           path="company/manage"
           element={<Navigate to="/recruiter/company" replace />}
+        />
+
+        {/* Admin Management Routes */}
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/users"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminUsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/companies"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminCompaniesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/jobs"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminJobsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/internships"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminInternshipsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="admin/applications"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <AdminApplicationsPage />
+            </ProtectedRoute>
+          }
         />
 
         <Route path="*" element={<NotFoundPage />} />

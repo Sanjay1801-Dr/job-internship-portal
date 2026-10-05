@@ -84,6 +84,23 @@ from app.schemas.profile import (
     ProfileResponse,
     ProfileCompletionResponse,
 )
+from app.schemas.admin import (
+    AdminDashboardStatsResponse,
+    RecentUserItem,
+    RecentJobItem,
+    RecentInternshipItem,
+    RecentApplicationItem,
+    AdminRecentActivityResponse,
+    AdminUserResponse,
+    AdminUserDetailResponse,
+    UserStatusUpdate,
+    AdminCompanyResponse,
+    AdminCompanyDetailResponse,
+    CompanyStatusUpdate,
+    AdminJobResponse,
+    AdminInternshipResponse,
+    ModerationStatusUpdate,
+)
 
 __all__ = [
     "HealthResponse",
@@ -172,5 +189,21 @@ __all__ = [
     "ProfileUpdate",
     "ProfileResponse",
     "ProfileCompletionResponse",
+    "AdminDashboardStatsResponse",
+    "RecentUserItem",
+    "RecentJobItem",
+    "RecentInternshipItem",
+    "RecentApplicationItem",
+    "AdminRecentActivityResponse",
+    "AdminUserResponse",
+    "AdminUserDetailResponse",
+    "UserStatusUpdate",
+    "AdminCompanyResponse",
+    "AdminCompanyDetailResponse",
+    "CompanyStatusUpdate",
+    "AdminJobResponse",
+    "AdminInternshipResponse",
+    "ModerationStatusUpdate",
 ]
+
 

@@ -305,6 +305,12 @@ copy .env.example .env
 | `/recruiter/jobs` | `RecruiterJobsPage` | `RECRUITER`, `ADMIN` | Recruiter job pipeline dashboard: posting creation, edits, draft saving, publishing, and deactivation. |
 | `/recruiter/internships` | `RecruiterInternshipsPage` | `RECRUITER`, `ADMIN` | Recruiter student cohort pipeline: create, update, publish/unpublish, and manage internship listings. |
 | `/recruiter/applications` | `RecruiterApplicationsPage` | `RECRUITER`, `ADMIN` | Recruiter hiring pipeline: applicant list, status advancement dropdown, review drawer, and filters. |
+| `/admin` | `AdminDashboardPage` | `ADMIN` | Platform overview dashboard with real database metrics, application pipeline stats, and recent activity. |
+| `/admin/users` | `AdminUsersPage` | `ADMIN` | User directory with search, role/status filtering, user details modal, and activation/deactivation. |
+| `/admin/companies` | `AdminCompaniesPage` | `ADMIN` | Company directory with search, status filtering, details modal, and activation/deactivation. |
+| `/admin/jobs` | `AdminJobsPage` | `ADMIN` | Job postings oversight, search, status filtering, details modal, and moderation controls. |
+| `/admin/internships` | `AdminInternshipsPage` | `ADMIN` | Internship postings oversight, search, status filtering, details modal, and moderation controls. |
+| `/admin/applications` | `AdminApplicationsPage` | `ADMIN` | Global application monitoring across all postings, details modal with attached resume download, and audit history. |
 | `*` | `NotFoundPage` | Public | 404 fallback page. |
 
 ---
