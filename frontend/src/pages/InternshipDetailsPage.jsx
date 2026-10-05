@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  GraduationCap,
   MapPin,
   Clock,
   DollarSign,
-  Calendar,
   Building2,
   ArrowLeft,
   Loader2,
@@ -18,6 +16,7 @@ import applicationService from '../services/applicationService';
 import { useAuth } from '../context/AuthContext';
 import ApplicationForm from '../components/applications/ApplicationForm';
 import ApplicationStatusBadge from '../components/applications/ApplicationStatusBadge';
+import AIMatchCard from '../components/ai/AIMatchCard';
 
 export default function InternshipDetailsPage() {
   const { internshipId } = useParams();
@@ -249,6 +248,15 @@ export default function InternshipDetailsPage() {
           <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400" />
           <span>{applySuccessMsg}</span>
         </div>
+      )}
+
+      {/* AI Opportunity Match & Skill Gap Section */}
+      {isAuthenticated && user?.role === 'JOB_SEEKER' && (
+        <AIMatchCard
+          opportunityType="INTERNSHIP"
+          opportunityId={internship.id}
+          opportunityTitle={internship.title}
+        />
       )}
 
       {/* Details Grid */}

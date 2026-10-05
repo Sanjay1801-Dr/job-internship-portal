@@ -26,6 +26,7 @@ import AdminCompaniesPage from '../pages/admin/AdminCompaniesPage';
 import AdminJobsPage from '../pages/admin/AdminJobsPage';
 import AdminInternshipsPage from '../pages/admin/AdminInternshipsPage';
 import AdminApplicationsPage from '../pages/admin/AdminApplicationsPage';
+import AIAssistantPage from '../pages/AIAssistantPage';
 
 export default function AppRoutes() {
   return (
@@ -48,6 +49,14 @@ export default function AppRoutes() {
         <Route path="register" element={<RegisterPage />} />
 
         {/* Jobseeker Profile & Applications */}
+        <Route
+          path="ai"
+          element={
+            <ProtectedRoute allowedRoles={['JOB_SEEKER', 'ADMIN']}>
+              <AIAssistantPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="profile"
           element={

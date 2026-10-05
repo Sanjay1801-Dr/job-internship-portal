@@ -596,3 +596,112 @@ job-internship-portal/
 - **Automated Test Suite**:
   - **181 total tests passing** (100% pass rate) with 32 comprehensive tests in `backend/tests/test_admin.py` covering authorization, metrics aggregation, recent activity, user/company/job/internship/application management, and sensitive field omission.
 
+### Phase 13 — AI-Powered Features: NLP Resume Analysis, Skill Matching & Recommendations
+- **Phase 13 Goal**: Meaningful, production-grade, explainable AI functionality operating locally without paid external AI APIs or cloud dependencies. Enhances candidate discovery and employer fit through resume parsing, taxonomy-driven skill extraction, transparent quality scoring, deterministic 0–100 matching, skill gap analysis, and personalized opportunity recommendations.
+
+```
+                      +---------------------------------------+
+                      |       Frontend AI Client Tier         |
+                      |   /ai (AIAssistantPage) & AIMatchCard |
+                      +-------------------+-------------------+
+                                          |
+                                    REST API (Axios)
+                                          |
+                                          v
+                      +---------------------------------------+
+                      |         Backend API Router            |
+                      |        /api/v1/ai (ai.py)             |
+                      +-------------------+-------------------+
+                                          |
+                                          v
+                      +---------------------------------------+
+                      |           AIService Layer             |
+                      |          (ai_service.py)              |
+                      +---+-----------+-----------+-------+---+
+                          |           |           |       |
+            +-------------+     +-----+-----+     |       +-------------+
+            |                   |           |     |                     |
+            v                   v           v     v                     v
+   +-----------------+   +------------+   +-------------+   +--------------------+
+   |  ResumeParser   |   |   Skill    |   |   Resume    |   |     JobMatcher     |
+   | (pypdf/docx)    |   | Extractor  |   |  Analyzer   |   | (Weighted Scoring) |
+   +-----------------+   +------------+   +-------------+   +---------+----------+
+                                                                      |
+                                                                      v
+                                                            +--------------------+
+                                                            | RecommendationEng. |
+                                                            | (Ranking Pipeline) |
+                                                            +--------------------+
+```
+
+- **NLP & Text Processing Architecture (`backend/app/ai/text_processor.py`)**:
+  - `clean_text`: Strips control characters, normalizes Unicode whitespace, collapses redundant blank lines, and truncates text at a safe ceiling (`AI_MAX_TEXT_LENGTH = 50,000` chars).
+  - `tokenize`: Word boundary tokenization lowercasing alphabetic and alphanumeric tokens.
+  - `compute_text_similarity`: Uses `scikit-learn` `TfidfVectorizer` with english stop-words removal and sublinear term frequency scaling (`sublinear_tf=True`), computing cosine similarity between candidate resume/profile text and opportunity descriptions. Includes a deterministic pure-Python term-frequency fallback if vectorizer execution encounters edge cases.
+- **Skill Extraction Engine (`backend/app/ai/skill_extractor.py`)**:
+  - Extensible taxonomy categorized into:
+    - **Programming**: Python, Java, JavaScript, TypeScript, C, C++, C#, Go, Rust, PHP, Ruby, Swift, Kotlin, Dart, R, Scala, etc.
+    - **Backend**: FastAPI, Django, Flask, Node.js, Express, Spring Boot, Ruby on Rails, ASP.NET, NestJS, REST API, GraphQL, Microservices, gRPC, Celery.
+    - **Frontend**: React, Angular, Vue, Next.js, Nuxt.js, Svelte, HTML, CSS, Tailwind CSS, Bootstrap, Redux, Sass/SCSS.
+    - **Database**: PostgreSQL, MySQL, MongoDB, SQLite, Redis, Cassandra, Elasticsearch, DynamoDB, Oracle, SQL, NoSQL.
+    - **AI / ML**: Machine Learning, Deep Learning, NLP, Computer Vision, TensorFlow, PyTorch, Scikit-learn, Pandas, NumPy, OpenCV, Keras, LLM, Generative AI.
+    - **Cloud & DevOps**: AWS, Azure, GCP, Docker, Kubernetes, Git, GitHub, GitLab, CI/CD, Linux, Terraform, Ansible, Nginx.
+  - **Alias Normalization**: Maps common abbreviations (`js` -> `JavaScript`, `ts` -> `TypeScript`, `postgres`/`postgresql` -> `PostgreSQL`, `reactjs` -> `React`, `node` -> `Node.js`, `sklearn` -> `Scikit-learn`, `k8s` -> `Kubernetes`, `py` -> `Python`, `gcp` -> `GCP`, `aws` -> `AWS`, `docker` -> `Docker`).
+  - Regex Boundary Safety: Word boundary pattern matching with negative lookbehinds preventing `.js` in `Node.js` from false-positive triggering on standalone JavaScript.
+- **Resume Parser (`backend/app/ai/resume_parser.py`)**:
+  - Local, in-memory stream extraction for authenticated candidate files.
+  - **PDF Extraction**: Uses `pypdf.PdfReader` with page iteration, empty-stream safeguards, and graceful error catching.
+  - **DOCX Extraction**: Uses `docx.Document` inspecting paragraphs and document table cells.
+  - Sanitization: Replaces null bytes (`\x00`), normalizes spaces, and bounds maximum processed characters.
+  - Privacy: Does not log full resume text; storage paths remain strictly server-internal.
+- **Resume Analyzer & Quality Scoring (`backend/app/ai/resume_analyzer.py`)**:
+  - Deterministic 0–100 quality score composed of 6 weighted dimensions:
+    1. **Skills Breadth & Depth** (max 25 pts): Based on detected technical skills count and category diversity.
+    2. **Experience & Projects** (max 25 pts): Keyword signals for work history, projects, roles, and quantifiable outcomes.
+    3. **Education Coverage** (max 15 pts): Recognition of degrees (`bachelor`, `master`, `phd`, `computer science`, `engineering`, `university`).
+    4. **Contact & Professional Presentation** (max 15 pts): Presence of contact information (email, phone, linkedin, github, portfolio).
+    5. **Action Verbs & Achievements** (max 10 pts): Detection of impact verbs (`developed`, `architected`, `led`, `optimized`, `reduced`, `increased`).
+    6. **Content Substantiality** (max 10 pts): Word count and structural formatting checks.
+  - **Inferred Experience Level**: Rules-based detection (`Entry-Level`, `Junior`, `Mid-Level`, `Senior`, `Lead / Principal`, or `Unknown`).
+  - **Explainability**: Generates transparent lists of `strengths` and prioritized `improvement_areas` (e.g. adding quantifiable achievements, certifications, or broadening technical categories).
+- **Explainable Opportunity Matcher (`backend/app/ai/job_matcher.py`)**:
+  - Calculates deterministic match score (0–100%) between candidate profile/resume and a Job or Internship:
+    - **Skill Alignment (50% weight)**: Jaccard overlap between candidate skills (extracted from resume + saved profile) and job requirements/skills.
+    - **Content Relevance (25% weight)**: TF-IDF cosine similarity between candidate resume text/profile overview and job description/requirements.
+    - **Experience Level Alignment (15% weight)**: Heuristic compatibility between candidate inferred/profile experience and required posting experience level.
+    - **Profile Completeness (10% weight)**: Leverages candidate profile strength or resume completeness.
+  - Return Payload:
+    - `match_score`: Integer (0–100).
+    - `matched_skills`: Normalized list of overlapping technical skills.
+    - `missing_skills`: List of required skills not yet present in candidate resume/profile.
+    - `matching_reasons`: Human-readable reasons explaining the positive alignment.
+    - `improvement_suggestions`: Targeted recommendations for closing skill gaps.
+- **Skill-Gap Analysis**:
+  - Explicit comparison endpoint returning `current_skills`, `required_skills`, `matched_skills`, `missing_skills`, and suggested learning resources.
+- **Recommendation Engine (`backend/app/ai/recommender.py`)**:
+  - Ranks active, published job and internship opportunities using candidate match scores.
+  - Excludes inactive, draft, or closed postings.
+  - Limits evaluation to the top candidate pool (default 50) and returns sorted results by descending `match_score`.
+- **API Endpoints (`/api/v1/ai`)**:
+  - `POST /api/v1/ai/resumes/{resume_id}/analyze`: Analyzes authenticated candidate's resume (quality score, detected skills, category breakdown, strengths, improvements).
+  - `GET /api/v1/ai/match/jobs/{job_id}`: Calculates explainable match between candidate and job posting (accepts optional `resume_id`).
+  - `GET /api/v1/ai/match/internships/{internship_id}`: Calculates explainable match between candidate and internship posting.
+  - `GET /api/v1/ai/skill-gap/jobs/{job_id}`: Computes skill gap analysis for a job.
+  - `GET /api/v1/ai/skill-gap/internships/{internship_id}`: Computes skill gap analysis for an internship.
+  - `GET /api/v1/ai/recommendations/jobs`: Returns top personalized job recommendations for candidate.
+  - `GET /api/v1/ai/recommendations/internships`: Returns top personalized internship recommendations for candidate.
+- **Security & RBAC Enforcement**:
+  - All AI endpoints require authenticated JWT tokens (`require_jobseeker_or_admin`).
+  - Strict Resume Ownership: Candidate A cannot analyze or match using Candidate B's resume (`HTTP 403 Forbidden`).
+  - Recruiter Access Isolation: Recruiters cannot invoke private candidate resume analysis arbitrarily (`HTTP 403 Forbidden`).
+  - Privacy: Extracted resume text is processed in-memory and never logged or exposed in API errors.
+  - Technology Transparency: System uses explainable Python NLP, TF-IDF vectorization, cosine similarity, and taxonomy matching; it does not claim generative LLM capabilities.
+- **Frontend Architecture**:
+  - `frontend/src/services/aiService.js`: Centralized Axios client for all AI analysis, matching, skill gaps, and recommendations.
+  - `frontend/src/components/ai/AIMatchCard.jsx`: Interactive, responsive card displaying circular match progress, matched/missing skill badges, explanation bullet points, improvement suggestions, and resume switcher dropdown.
+  - `frontend/src/pages/AIAssistantPage.jsx`: Candidate AI Career Assistant dashboard featuring resume selector, analysis trigger, circular score gauge, score breakdown bars, categorized skill tags, strengths/areas for improvement, and ranked job & internship recommendation feeds.
+  - Embedded in `JobDetailsPage.jsx` and `InternshipDetailsPage.jsx`: Placed directly above posting details for instant candidate feedback.
+  - `Navbar.jsx`: Added "AI Assistant" link for `JOB_SEEKER` users and upgraded badge to `Phase 13`.
+- **Automated Test Suite**:
+  - **220 total tests passing** (100% pass rate) with 39 new tests in `backend/tests/test_ai.py` verifying text preprocessing, skill extraction, PDF/DOCX parsing, resume analysis, quality scoring, explainable matching, skill-gap analysis, recommendations, and security authorization.
+

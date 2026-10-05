@@ -204,6 +204,25 @@ __all__ = [
     "AdminJobResponse",
     "AdminInternshipResponse",
     "ModerationStatusUpdate",
+    "AIStatusResponse",
+    "ResumeAnalysisResponse",
+    "MatchResponse",
+    "SkillGapResponse",
+    "JobRecommendationItem",
+    "JobRecommendationResponse",
+    "InternshipRecommendationItem",
+    "InternshipRecommendationResponse",
 ]
+
+from app.schemas.ai import (
+    AIStatusResponse,
+    ResumeAnalysisResponse,
+    MatchResponse,
+    SkillGapResponse,
+    JobRecommendationItem,
+    JobRecommendationResponse,
+    InternshipRecommendationItem,
+    InternshipRecommendationResponse,
+)
 
 

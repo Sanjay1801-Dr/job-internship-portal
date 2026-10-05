@@ -4,7 +4,6 @@ import {
   Briefcase,
   MapPin,
   DollarSign,
-  Calendar,
   Building2,
   ArrowLeft,
   Loader2,
@@ -17,6 +16,7 @@ import applicationService from '../services/applicationService';
 import { useAuth } from '../context/AuthContext';
 import ApplicationForm from '../components/applications/ApplicationForm';
 import ApplicationStatusBadge from '../components/applications/ApplicationStatusBadge';
+import AIMatchCard from '../components/ai/AIMatchCard';
 
 export default function JobDetailsPage() {
   const { jobId } = useParams();
@@ -251,6 +251,15 @@ export default function JobDetailsPage() {
           <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-400" />
           <span>{applySuccessMsg}</span>
         </div>
+      )}
+
+      {/* AI Opportunity Match & Skill Gap Section */}
+      {isAuthenticated && user?.role === 'JOB_SEEKER' && (
+        <AIMatchCard
+          opportunityType="JOB"
+          opportunityId={job.id}
+          opportunityTitle={job.title}
+        />
       )}
 
       {/* Details Grid */}

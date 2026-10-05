@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     RESUME_STORAGE_PATH: str = "storage/resumes"
     MAX_RESUME_SIZE_MB: int = 5
 
+    # AI Configuration (Phase 13)
+    AI_ENABLED: bool = True
+    AI_MATCH_THRESHOLD: float = 0.60
+    AI_MAX_TEXT_LENGTH: int = 50000
+    AI_RECOMMENDATION_LIMIT: int = 50
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_connection(cls, v: str) -> str:

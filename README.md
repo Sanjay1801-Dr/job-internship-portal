@@ -1,6 +1,6 @@
 # Full-Stack Job & Internship Portal
 
-[![Phase](https://img.shields.io/badge/Phase-10%20Resume%20Management-blue.svg)](https://github.com/)
+[![Phase](https://img.shields.io/badge/Phase-13%20AI%20Features-blue.svg)](https://github.com/)
 [![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite%20%7C%20TailwindCSS-61DAFB.svg)](https://react.dev/)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Uvicorn%20%7C%20Pydantic-009688.svg)](https://fastapi.tiangolo.com/)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL-336791.svg)](https://www.postgresql.org/)
@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 10 Completed
+## 🚀 Current Development Status: Phase 13 Completed
 
-This repository represents the completed **PHASE 10 — Resume Upload & Management System**:
+This repository represents the completed **PHASE 13 — AI-Powered Features**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -106,8 +106,18 @@ This repository represents the completed **PHASE 10 — Resume Upload & Manageme
 - [x] Integrated resume selection into job/internship application workflow with candidate ownership checks and safe `SET NULL` on delete (Phase 10).
 - [x] Implemented recruiter application-scoped resume access: `GET /api/v1/applications/{application_id}/resume` verifying company affiliation without exposing candidate libraries (Phase 10).
 - [x] Built frontend resume management: `/resumes` route with upload modal, format validation, default badges, authenticated binary download, and replace workflows (Phase 10).
-- [x] Updated `ApplicationForm` modal, `ApplicationDetailsPage`, and `RecruiterApplicationsPage` with resume selection and download capabilities (Phase 10).
-- [x] Expanded test suite to **127 automated unit, integration, and security tests** with 100% pass rate (Phase 10).
+- [x] Implemented **Application Tracking & Status History** with append-only audit trail (`ApplicationStatusHistory`) and recruiter comments (Phase 11).
+- [x] Built **Admin Dashboard & Management Platform** with platform oversight for users, companies, postings, and applications with live metrics (Phase 12).
+- [x] Implemented **AI-Powered Career & Opportunity Features** (Phase 13):
+  - Extensible NLP text processor with tokenization, TF-IDF vectorization, and cosine similarity.
+  - Multi-category skill extraction engine (Programming, Backend, Frontend, Database, AI/ML, Cloud/DevOps) with alias normalization.
+  - Secure PDF/DOCX resume text extraction without exposing filesystem paths.
+  - Transparent 0–100 resume quality scoring with actionable improvement suggestions.
+  - Deterministic, explainable resume-to-opportunity matching (50% skills, 25% content, 15% experience, 10% profile).
+  - Detailed skill-gap analysis with matched, missing, and suggested learning areas.
+  - Personalized job and internship recommendation engines ranked by match score.
+  - Frontend AI Career Assistant dashboard (`/ai`), embedded match score cards on job and internship detail pages, and role-based access control.
+- [x] Expanded test suite to **220 automated unit, integration, and security tests** with 100% pass rate.
 
 ---
 
@@ -120,55 +130,56 @@ job-internship-portal/
 │   ├── src/
 │   │   ├── assets/               # Portal graphics and branding icons
 │   │   ├── components/           # Reusable UI widgets
+│   │   │   ├── ai/               # AI Match and analysis cards
+│   │   │   │   └── AIMatchCard.jsx # Explainable match score, skills & suggestions
 │   │   │   ├── Navbar.jsx        # Responsive navigation with live status badge
 │   │   │   ├── Footer.jsx        # Site footer and phase progress indicator
 │   │   │   └── HealthBadge.jsx   # Live backend connectivity monitor
-│   │   ├── context/              # Context providers (AuthContext in Phase 2)
-│   │   ├── hooks/                # Custom React hooks (useApiHealth)
+│   │   ├── context/              # Context providers (AuthContext)
+│   │   ├── hooks/                # Custom React hooks
 │   │   ├── layouts/              # Master layout wrappers
-│   │   │   └── MainLayout.jsx    # Responsive grid and ambient styling
 │   │   ├── pages/                # Route page components
-│   │   │   ├── HomePage.jsx      # Portal landing page with hero & metrics
+│   │   │   ├── AIAssistantPage.jsx # AI career assistant dashboard
+│   │   │   ├── HomePage.jsx      # Portal landing page
 │   │   │   ├── JobsPage.jsx      # Job directory view
 │   │   │   ├── InternshipsPage.jsx # Student internship cohort view
-│   │   │   ├── LoginPage.jsx     # Account authentication entrypoint
-│   │   │   ├── RegisterPage.jsx  # Candidate/Employer onboarding entrypoint
-│   │   │   └── NotFoundPage.jsx  # 404 handler
-│   │   ├── routes/               # Route declarations
-│   │   │   └── AppRoutes.jsx     # Route switch & nested definitions
+│   │   │   ├── ResumesPage.jsx   # Resume management
+│   │   │   └── ...
+│   │   ├── routes/               # Route declarations (AppRoutes.jsx)
 │   │   ├── services/             # HTTP abstraction layer
-│   │   │   └── api.js            # Axios client and API endpoints
-│   │   ├── utils/                # Helper utilities and formatters
-│   │   │   └── formatters.js     # Currency, dates, and string helpers
+│   │   │   ├── aiService.js      # AI analysis, match, and recommendations API client
+│   │   │   └── ...
 │   │   ├── App.jsx               # Application root
 │   │   ├── index.css             # Tailwind CSS & global design system
 │   │   └── main.jsx              # DOM entrypoint
-│   ├── .env.example              # Frontend environment template
-│   ├── index.html                # HTML entrypoint with SEO metadata
 │   ├── package.json              # NPM dependencies & scripts
 │   └── vite.config.js            # Vite bundler and Tailwind configuration
 │
 ├── backend/                      # FastAPI Python REST Application
 │   ├── app/
+│   │   ├── ai/                   # AI / NLP Architecture
+│   │   │   ├── text_processor.py # Text normalization & TF-IDF similarity
+│   │   │   ├── skill_extractor.py# Multi-category skill extraction & aliasing
+│   │   │   ├── resume_parser.py  # PDF and DOCX text extraction
+│   │   │   ├── resume_analyzer.py# Quality scoring & improvement analysis
+│   │   │   ├── job_matcher.py    # Explainable weighted matching & skill-gap
+│   │   │   └── recommender.py    # Opportunity recommendation engine
 │   │   ├── api/                  # API routers
 │   │   │   ├── v1/               # API version 1 endpoints
-│   │   │   │   └── health.py     # GET /api/health implementation
-│   │   │   └── __init__.py       # Router consolidation
-│   │   ├── core/                 # Central configuration
-│   │   │   └── config.py         # Pydantic Settings & environment variables
-│   │   ├── database/             # Database connection & session setup (Phase 2)
-│   │   ├── models/               # SQLAlchemy ORM models (Phase 2)
-│   │   ├── schemas/              # Pydantic validation schemas
-│   │   │   └── health.py         # Health and status DTO schemas
-│   │   ├── services/             # Business logic layer (Phase 2+)
-│   │   ├── utils/                # Shared utility functions
-│   │   ├── __init__.py           # Application package marker
+│   │   │   │   ├── ai.py         # AI analysis, match & recommendation routes
+│   │   │   │   └── ...
+│   │   ├── core/                 # Central configuration (config.py)
+│   │   ├── models/               # SQLAlchemy ORM models
+│   │   ├── schemas/              # Pydantic validation schemas (ai.py, etc.)
+│   │   ├── services/             # Business logic layer
+│   │   │   ├── ai_service.py     # AI service orchestrator
+│   │   │   └── ...
 │   │   └── main.py               # FastAPI application entrypoint
 │   ├── tests/                    # Integration & unit test suite
-│   │   ├── __init__.py           # Tests package marker
-│   │   └── test_api.py           # Pytest test cases for API endpoints
+│   │   ├── test_ai.py            # AI NLP, extraction, matching, and RBAC tests
+│   │   └── ...
 │   ├── .env.example              # Backend environment template
-│   └── requirements.txt          # Python dependencies
+│   └── requirements.txt          # Python dependencies (scikit-learn, pypdf, python-docx)
 │
 ├── docs/                         # Engineering & architecture documentation
 │   └── architecture.md           # System architecture overview
@@ -297,6 +308,7 @@ copy .env.example .env
 | `/company/:companyId` | `CompanyDetailsPage` | Public | Public company profile displaying brand header, mission, contact, and posting statistics. |
 | `/login` | `LoginPage` | Public | User authentication entrypoint with JWT issue. |
 | `/register` | `RegisterPage` | Public | Account registration portal with role selector (Candidate vs. Recruiter). |
+| `/ai` | `AIAssistantPage` | `JOB_SEEKER`, `ADMIN` | AI Career Assistant dashboard: resume analysis, quality score, detected skills, skill-gap analysis, and personalized job & internship recommendations. |
 | `/profile` | `ProfilePage` | `JOB_SEEKER` | Candidate profile management: bio, skills, education, experience, projects, certifications, and completion meter. |
 | `/resumes` | `ResumesPage` | `JOB_SEEKER` | Candidate resume library: upload, view metadata, set default, replace, delete, and authenticated download. |
 | `/applications` | `ApplicationsPage` | `JOB_SEEKER` | Candidate application dashboard with status tabs, withdrawal actions, and direct links to postings. |
