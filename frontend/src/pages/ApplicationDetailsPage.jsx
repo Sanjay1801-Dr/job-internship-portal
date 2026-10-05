@@ -17,15 +17,18 @@ import {
 } from 'lucide-react';
 import applicationService from '../services/applicationService';
 import ApplicationStatusBadge from '../components/applications/ApplicationStatusBadge';
+import ApplicationStatusTimeline from '../components/applications/ApplicationStatusTimeline';
 
 export default function ApplicationDetailsPage() {
   const { applicationId } = useParams();
 
   const [application, setApplication] = useState(null);
+  const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [confirmWithdrawModal, setConfirmWithdrawModal] = useState(false);
+  const [withdrawReason, setWithdrawReason] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
   const [downloadingResume, setDownloadingResume] = useState(false);
 
@@ -51,6 +54,17 @@ export default function ApplicationDetailsPage() {
     try {
       const data = await applicationService.getApplication(applicationId);
       setApplication(data);
+      if (data.status_history && data.status_history.length > 0) {
+        setHistory(data.status_history);
+      } else {
+        // Fetch explicit audit trail if not embedded
+        try {
+          const histData = await applicationService.getApplicationHistory(applicationId);
+          setHistory(histData || []);
+        } catch {
+          setHistory([]);
+        }
+      }
     } catch (err) {
       setError(
         err?.response?.data?.detail ||
@@ -71,9 +85,23 @@ export default function ApplicationDetailsPage() {
     setWithdrawing(true);
     setError(null);
     try {
-      const updated = await applicationService.withdrawApplication(applicationId);
+      const updated = await applicationService.withdrawApplication(
+        applicationId,
+        withdrawReason.trim() || null
+      );
       setApplication(updated);
+      if (updated.status_history) {
+        setHistory(updated.status_history);
+      } else {
+        try {
+          const histData = await applicationService.getApplicationHistory(applicationId);
+          setHistory(histData || []);
+        } catch {
+          // ignore
+        }
+      }
       setConfirmWithdrawModal(false);
+      setWithdrawReason('');
       setActionSuccess('Application has been successfully withdrawn.');
       setTimeout(() => setActionSuccess(''), 5000);
     } catch (err) {
@@ -207,13 +235,13 @@ export default function ApplicationDetailsPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-rose-500/20 text-rose-400 hover:bg-rose-500/10 text-xs font-semibold transition-colors"
               >
                 <Archive className="w-3.5 h-3.5" />
-                <span>Withdraw</span>
+                <span>Withdraw Application</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Status Timeline / Details */}
+        {/* Status Meta Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 space-y-1">
             <span className="text-xs text-slate-500 uppercase font-semibold">Current Review Status</span>
@@ -237,8 +265,16 @@ export default function ApplicationDetailsPage() {
           </div>
         </div>
 
+        {/* Application Status Timeline Component */}
+        <div className="pt-2 border-t border-slate-800">
+          <ApplicationStatusTimeline
+            history={history}
+            currentStatus={application.status}
+          />
+        </div>
+
         {/* Cover Letter Section */}
-        <div className="space-y-3 pt-2">
+        <div className="space-y-3 pt-4 border-t border-slate-800">
           <h3 className="text-sm font-bold text-white uppercase tracking-wider text-slate-400 flex items-center gap-2">
             <FileText className="w-4 h-4 text-indigo-400" />
             <span>Submitted Cover Letter</span>
@@ -311,7 +347,7 @@ export default function ApplicationDetailsPage() {
         </div>
       </div>
 
-      {/* Confirmation Modal */}
+      {/* Confirmation & Reason Modal */}
       {confirmWithdrawModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
@@ -324,10 +360,31 @@ export default function ApplicationDetailsPage() {
             <p className="text-slate-400 text-sm leading-relaxed">
               Are you sure you want to withdraw this application? Once withdrawn, the hiring team will be notified that you are no longer in consideration. This action cannot be undone.
             </p>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-300">
+                Reason for Withdrawal <span className="text-slate-500 font-normal">(Optional)</span>
+              </label>
+              <textarea
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                maxLength={1000}
+                placeholder="e.g., Accepted another offer, scheduling conflict, etc."
+                rows={3}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 resize-none transition-colors"
+              />
+              <div className="text-[10px] text-slate-500 text-right">
+                {withdrawReason.length}/1000
+              </div>
+            </div>
+
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
               <button
                 type="button"
-                onClick={() => setConfirmWithdrawModal(false)}
+                onClick={() => {
+                  setConfirmWithdrawModal(false);
+                  setWithdrawReason('');
+                }}
                 className="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-semibold"
               >
                 Keep Active
