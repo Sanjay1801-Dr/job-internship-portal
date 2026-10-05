@@ -436,6 +436,61 @@ job-internship-portal/
 - **Automated Test Suite**:
   - **99 unit, integration, and security tests passing** (100% pass rate) covering all 30 Phase 9 application workflow test criteria.
 
-
-
-
+### Phase 10 — Resume Upload & Management System
+- **Phase 10 Goal**: Secure, production-ready resume upload, management, and application integration for candidates and recruiters.
+- **Storage Architecture**:
+  - Pluggable storage abstraction (`StorageService` protocol) implemented via `LocalStorageService`.
+  - Configurable storage root via `RESUME_STORAGE_PATH` (default: `./storage/resumes`) and `MAX_RESUME_SIZE_MB` (default: 5).
+  - Designed for seamless future replacement with cloud object storage (AWS S3, Google Cloud Storage) without domain refactoring.
+  - Storage is strictly isolated outside static web roots. Direct public file URLs are forbidden.
+  - Physical files are stored using safe internal random UUID filenames (`<uuid>.pdf` / `<uuid>.docx`) to prevent path traversal, filename collisions, and overwriting.
+  - Original filenames are retained purely as database metadata.
+- **File Validation & Security Engine**:
+  - **Allowed Extensions**: `.pdf`, `.docx`
+  - **Allowed MIME Types**: `application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document` (plus valid client DOCX variants).
+  - **Magic Byte / Signature Verification**:
+    - PDF: verified to start with binary signature `%PDF-`.
+    - DOCX: verified as a valid Office Open XML ZIP package containing Word XML components (`word/document.xml` or `[Content_Types].xml`).
+  - **Strict Rejections**: `.exe`, `.js`, `.py`, `.zip`, `.html`, `.png`, `.jpg`, `.txt`, and corrupted/spoofed files are rejected (`HTTP 422`).
+  - **Enforced File Size Limit**: Server-side hard cap of 5 MB (`HTTP 413 Payload Too Large`).
+  - **Atomic File / DB Consistency**: If database insertion or commit fails, newly written physical files are immediately cleaned up. In replacement workflows, old physical files are deleted only after the new file has successfully saved and committed.
+- **Data Model Enhancements (`Resume`)**:
+  - `original_filename` (`String(255)`, not null): Candidate's original sanitized document name.
+  - `stored_filename` (`String(255)`, not null): Internal unique UUID storage filename.
+  - `storage_path` (`String(1024)`, not null): Relative storage path within storage root.
+  - `file_size` (`Integer`, default 0): File size in bytes.
+  - `mime_type` (`String(100)`, default 'application/pdf'): Verified MIME content type.
+  - `file_extension` (`String(20)`, default '.pdf'): Lowercase file extension with leading dot.
+  - `is_default` (`Boolean`, default false): Primary default resume indicator for applications.
+  - `created_at`: Synonym mapped to `uploaded_at`.
+  - Indexes: `ix_resumes_user_id`, `ix_resumes_is_default`, `ix_resumes_uploaded_at`, `ix_resumes_user_uploaded_at`.
+  - 100% backward compatibility maintained with legacy Phase 2 schema (`file_name`, `file_url`, `file_type`, `is_primary`, `uploaded_at`).
+- **Default Resume Strategy**:
+  - First resume uploaded by a candidate automatically receives `is_default = True`.
+  - Switching default atomically sets `is_default = False` on all other resumes belonging to the candidate in a single transaction.
+  - At most one default resume exists per candidate.
+- **Application Integration & SET NULL Deletion Safety**:
+  - Job and internship applications accept optional `resume_id` referencing a resume.
+  - Backend strictly verifies candidate ownership (`resume.user_id == current_user.id`). Client cannot attach foreign resumes (`HTTP 400`).
+  - Safe relationship with `ondelete="SET NULL"`: Deleting a candidate resume never deletes or corrupts submitted applications. Foreign keys are safely cleared to `NULL` while application history remains intact.
+- **Recruiter Scoped Resume Access Control**:
+  - Recruiters CANNOT browse or search candidate resume libraries.
+  - Candidate endpoint `GET /api/v1/resumes/{resume_id}/download` is strictly owner-only (`HTTP 403` for recruiters).
+  - Recruiter resume access is exclusively application-scoped via `GET /api/v1/applications/{application_id}/resume`:
+    - Verifies current user is a recruiter affiliated with the posting employer (`company_id == posting.company_id`) or admin.
+    - Verifies a resume was submitted with that specific application.
+    - Foreign recruiters attempting download receive `HTTP 403 Forbidden`.
+- **Alembic Database Migration**:
+  - Revision `a3c5e7b9d1f2_add_resume_storage_fields.py` chained on `f2b4c6d8e0a1`.
+  - Upgrades `resumes` table with storage and metadata columns, backfills from legacy fields, and establishes composite indexes.
+- **Frontend Architecture**:
+  - `resumeService`: Authenticated Axios requests for upload, list, replace, delete, default toggling, and binary blob downloads.
+  - `/resumes` (`ResumesPage`): Jobseeker resume dashboard with file format badges, size indicators, default star badge, and empty state.
+  - `ResumeUploadModal`: Drag-and-drop file upload modal with client-side 5 MB validation, format validation, and replace mode.
+  - `ResumeCard`: Card component providing download, set default, replace, and safe delete confirmation.
+  - `ApplicationForm`: Candidate modal with resume selection radio list, default badge, file size, "No resume" option, and direct link to manage resumes.
+  - `ApplicationDetailsPage`: Displays attached resume card with file metadata and authenticated download button.
+  - `RecruiterApplicationsPage`: Recruiter candidate detail modal displays attached resume metadata with authenticated `[Download Resume]` button.
+  - `Navbar`: Added "My Resumes" navigation link for `JOB_SEEKER` and upgraded system badge to `Phase 10`.
+- **Automated Test Suite**:
+  - **127 unit, integration, and security tests passing** (100% pass rate) with 28 comprehensive Phase 10 test criteria covering upload validation, magic bytes, ownership isolation, default switching, replace/delete safety, and recruiter company access control.

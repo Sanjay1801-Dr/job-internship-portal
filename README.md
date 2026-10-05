@@ -1,6 +1,6 @@
 # Full-Stack Job & Internship Portal
 
-[![Phase](https://img.shields.io/badge/Phase-1%20Foundation-blue.svg)](https://github.com/)
+[![Phase](https://img.shields.io/badge/Phase-10%20Resume%20Management-blue.svg)](https://github.com/)
 [![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite%20%7C%20TailwindCSS-61DAFB.svg)](https://react.dev/)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Uvicorn%20%7C%20Pydantic-009688.svg)](https://fastapi.tiangolo.com/)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL-336791.svg)](https://www.postgresql.org/)
@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 9 Completed
+## 🚀 Current Development Status: Phase 10 Completed
 
-This repository represents the completed **PHASE 9 — Job & Internship Application System**:
+This repository represents the completed **PHASE 10 — Resume Upload & Management System**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -97,7 +97,17 @@ This repository represents the completed **PHASE 9 — Job & Internship Applicat
 - [x] Enforced duplicate prevention: candidates cannot apply multiple times to the same posting (HTTP 409) while allowing different candidates to apply (Phase 9).
 - [x] Enforced server-side deadline checks and public posting validation (HTTP 400/404) (Phase 9).
 - [x] Built frontend components: `ApplicationStatusBadge`, `ApplicationForm` modal, candidate applications list at `/applications`, application details at `/applications/:applicationId`, recruiter management at `/recruiter/applications`, and role-aware CTAs on `/jobs/:id` and `/internships/:id` (Phase 9).
-- [x] Expanded test suite to **99 automated unit, integration, and application workflow tests** with 100% pass rate (Phase 9).
+- [x] Implemented secure **Resume Upload & Management System** across `/api/v1/resumes` (Phase 10).
+- [x] Designed pluggable storage abstraction (`StorageService` and `LocalStorageService`) outside web roots with configurable paths and 5 MB server-side hard limits (Phase 10).
+- [x] Extended `Resume` model with storage path, randomized UUID stored filename, file size, mime type, extension, and default flag (Phase 10).
+- [x] Created database migration `a3c5e7b9d1f2_add_resume_storage_fields.py` with composite indexes and backward compatibility (Phase 10).
+- [x] Implemented strict file validation for PDF (`%PDF-`) and DOCX (valid OOXML zip package) preventing path traversal and spoofing (Phase 10).
+- [x] Enforced candidate isolation: job seekers manage only their own resumes (upload, view, set default, replace, delete, download) (Phase 10).
+- [x] Integrated resume selection into job/internship application workflow with candidate ownership checks and safe `SET NULL` on delete (Phase 10).
+- [x] Implemented recruiter application-scoped resume access: `GET /api/v1/applications/{application_id}/resume` verifying company affiliation without exposing candidate libraries (Phase 10).
+- [x] Built frontend resume management: `/resumes` route with upload modal, format validation, default badges, authenticated binary download, and replace workflows (Phase 10).
+- [x] Updated `ApplicationForm` modal, `ApplicationDetailsPage`, and `RecruiterApplicationsPage` with resume selection and download capabilities (Phase 10).
+- [x] Expanded test suite to **127 automated unit, integration, and security tests** with 100% pass rate (Phase 10).
 
 ---
 
@@ -288,6 +298,7 @@ copy .env.example .env
 | `/login` | `LoginPage` | Public | User authentication entrypoint with JWT issue. |
 | `/register` | `RegisterPage` | Public | Account registration portal with role selector (Candidate vs. Recruiter). |
 | `/profile` | `ProfilePage` | `JOB_SEEKER` | Candidate profile management: bio, skills, education, experience, projects, certifications, and completion meter. |
+| `/resumes` | `ResumesPage` | `JOB_SEEKER` | Candidate resume library: upload, view metadata, set default, replace, delete, and authenticated download. |
 | `/applications` | `ApplicationsPage` | `JOB_SEEKER` | Candidate application dashboard with status tabs, withdrawal actions, and direct links to postings. |
 | `/applications/:applicationId` | `ApplicationDetailsPage` | `JOB_SEEKER` | Candidate detailed application view: status badge, review timeline, submitted cover letter, and withdrawal. |
 | `/recruiter/company` | `CompanyManagementPage` | `RECRUITER`, `ADMIN` | Employer organization management: corporate identity, branding, contact info, and profile strength meter. |

@@ -17,6 +17,7 @@ import ProfilePage from '../pages/ProfilePage';
 import ApplicationsPage from '../pages/ApplicationsPage';
 import ApplicationDetailsPage from '../pages/ApplicationDetailsPage';
 import RecruiterApplicationsPage from '../pages/RecruiterApplicationsPage';
+import ResumesPage from '../pages/ResumesPage';
 import NotFoundPage from '../pages/NotFoundPage';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -46,6 +47,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['JOB_SEEKER']}>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="resumes"
+          element={
+            <ProtectedRoute allowedRoles={['JOB_SEEKER']}>
+              <ResumesPage />
             </ProtectedRoute>
           }
         />

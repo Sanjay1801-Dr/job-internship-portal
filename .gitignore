@@ -67,3 +67,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+
+# Uploaded Resumes & Local Storage (Phase 10)
+storage/resumes/*
+backend/storage/resumes/*
+!storage/resumes/.gitkeep
+!backend/storage/resumes/.gitkeep

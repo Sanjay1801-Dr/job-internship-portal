@@ -13,6 +13,7 @@ import {
   FileText,
   CheckCircle2,
   ExternalLink,
+  Download,
 } from 'lucide-react';
 import applicationService from '../services/applicationService';
 import ApplicationStatusBadge from '../components/applications/ApplicationStatusBadge';
@@ -26,6 +27,23 @@ export default function ApplicationDetailsPage() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [confirmWithdrawModal, setConfirmWithdrawModal] = useState(false);
   const [actionSuccess, setActionSuccess] = useState('');
+  const [downloadingResume, setDownloadingResume] = useState(false);
+
+  const handleDownloadResume = async () => {
+    if (!application?.resume_id && !application?.resume) return;
+    setDownloadingResume(true);
+    try {
+      const filename =
+        application.resume?.original_filename ||
+        application.resume_filename ||
+        'application_resume.pdf';
+      await applicationService.downloadApplicationResume(application.id, filename);
+    } catch (err) {
+      setError(err?.message || 'Failed to download attached resume.');
+    } finally {
+      setDownloadingResume(false);
+    }
+  };
 
   const fetchApplication = async () => {
     setLoading(true);
@@ -233,6 +251,61 @@ export default function ApplicationDetailsPage() {
           ) : (
             <p className="text-xs text-slate-500 italic p-4 rounded-xl bg-slate-950/40 border border-slate-800/60">
               No cover letter was submitted with this application.
+            </p>
+          )}
+        </div>
+
+        {/* Attached Resume Section (Phase 10) */}
+        <div className="space-y-3 pt-2 border-t border-slate-800">
+          <h3 className="text-sm font-bold text-white uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-indigo-400" />
+            <span>Attached Resume</span>
+          </h3>
+
+          {application.resume || application.resume_id ? (
+            <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="truncate">
+                  <div className="text-sm font-semibold text-white truncate">
+                    {application.resume?.original_filename || application.resume_filename || 'Attached Resume'}
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-slate-400 pt-0.5">
+                    <span className="uppercase text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
+                      {application.resume?.file_extension?.replace('.', '') || application.resume_type?.split('/')?.[1] || 'PDF'}
+                    </span>
+                    {application.resume?.file_size ? (
+                      <>
+                        <span>•</span>
+                        <span>
+                          {application.resume.file_size > 1024 * 1024
+                            ? `${(application.resume.file_size / (1024 * 1024)).toFixed(2)} MB`
+                            : `${(application.resume.file_size / 1024).toFixed(1)} KB`}
+                        </span>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={handleDownloadResume}
+                disabled={downloadingResume}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition-all flex-shrink-0"
+              >
+                {downloadingResume ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                <span>Download Resume</span>
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500 italic p-4 rounded-xl bg-slate-950/40 border border-slate-800/60">
+              No resume was attached to this application. (Profile snapshot was used)
             </p>
           )}
         </div>

@@ -1,5 +1,6 @@
 from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
@@ -212,3 +213,22 @@ def update_application_status(
         user=current_user,
     )
     return application_service.format_application_response(app)
+
+
+@router.get(
+    "/{application_id}/resume",
+    response_class=FileResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Download Application Resume",
+    description="Allows the applying candidate or recruiter of the posting company (or admin) to download the resume attached to this application.",
+)
+def download_application_resume(
+    application_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+) -> FileResponse:
+    return application_service.get_application_resume_response(
+        db=db,
+        application_id=application_id,
+        user=current_user,
+    )

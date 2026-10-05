@@ -7,6 +7,7 @@ import {
   Loader2,
   FileText,
   Mail,
+  Download,
 } from 'lucide-react';
 import applicationService from '../services/applicationService';
 import ApplicationStatusBadge from '../components/applications/ApplicationStatusBadge';
@@ -47,6 +48,23 @@ export default function RecruiterApplicationsPage() {
   const [actionSuccess, setActionSuccess] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [downloadingResumeId, setDownloadingResumeId] = useState(null);
+
+  const handleDownloadApplicationResume = async (app) => {
+    if (!app?.resume_id && !app?.resume) return;
+    setDownloadingResumeId(app.id);
+    try {
+      const filename =
+        app.resume?.original_filename ||
+        app.resume_filename ||
+        `resume_candidate_${app.id}.pdf`;
+      await applicationService.downloadApplicationResume(app.id, filename);
+    } catch (err) {
+      setError(err?.message || 'Failed to download candidate resume.');
+    } finally {
+      setDownloadingResumeId(null);
+    }
+  };
 
   const pageSize = 10;
 
@@ -395,6 +413,61 @@ export default function RecruiterApplicationsPage() {
               ) : (
                 <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800 text-xs text-slate-500 italic">
                   Candidate did not provide a cover letter.
+                </div>
+              )}
+            </div>
+
+            {/* Attached Resume (Phase 10) */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Attached Resume</span>
+              </h4>
+
+              {selectedApplication.resume || selectedApplication.resume_id ? (
+                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div className="truncate">
+                      <div className="text-sm font-semibold text-white truncate">
+                        {selectedApplication.resume?.original_filename || selectedApplication.resume_filename || 'candidate_resume.pdf'}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-slate-400">
+                        <span className="uppercase text-[10px] font-semibold text-slate-300">
+                          {selectedApplication.resume?.file_extension?.replace('.', '') || selectedApplication.resume_type?.split('/')?.[1] || 'PDF'}
+                        </span>
+                        {selectedApplication.resume?.file_size ? (
+                          <>
+                            <span>•</span>
+                            <span>
+                              {selectedApplication.resume.file_size > 1024 * 1024
+                                ? `${(selectedApplication.resume.file_size / (1024 * 1024)).toFixed(2)} MB`
+                                : `${(selectedApplication.resume.file_size / 1024).toFixed(1)} KB`}
+                            </span>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => handleDownloadApplicationResume(selectedApplication)}
+                    disabled={downloadingResumeId === selectedApplication.id}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition-all flex-shrink-0"
+                  >
+                    {downloadingResumeId === selectedApplication.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                    <span>Download Resume</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-slate-950/40 border border-slate-800 text-xs text-slate-500 italic">
+                  Candidate did not attach a resume to this application.
                 </div>
               )}
             </div>

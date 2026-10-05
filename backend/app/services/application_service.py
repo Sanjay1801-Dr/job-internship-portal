@@ -1,12 +1,14 @@
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 from app.models.application import Application, ApplicationStatus, VALID_STATUS_TRANSITIONS
 from app.models.company import Company
 from app.models.job import Job
 from app.models.internship import Internship
+from app.models.resume import Resume
 from app.models.user import User, UserRole
 from app.schemas.application import (
     JobApplicationCreate,
@@ -16,6 +18,7 @@ from app.schemas.application import (
     ApplicantSummary,
     PostingSummary,
 )
+from app.schemas.resume import ResumeSummary
 
 
 class ApplicationService:
@@ -78,6 +81,19 @@ class ApplicationService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail="You have already submitted an application for this position."
             )
+
+        # Verify candidate owns selected resume
+        if payload.resume_id is not None:
+            resume = (
+                db.query(Resume)
+                .filter(Resume.id == payload.resume_id, Resume.user_id == user.id)
+                .first()
+            )
+            if not resume:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Selected resume does not exist or does not belong to your account."
+                )
 
         cover_letter = payload.cover_letter.strip() if payload.cover_letter else None
 
@@ -148,6 +164,19 @@ class ApplicationService:
                 detail="You have already submitted an application for this internship."
             )
 
+        # Verify candidate owns selected resume
+        if payload.resume_id is not None:
+            resume = (
+                db.query(Resume)
+                .filter(Resume.id == payload.resume_id, Resume.user_id == user.id)
+                .first()
+            )
+            if not resume:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Selected resume does not exist or does not belong to your account."
+                )
+
         cover_letter = payload.cover_letter.strip() if payload.cover_letter else None
 
         application = Application(
@@ -187,6 +216,7 @@ class ApplicationService:
                 joinedload(Application.user),
                 joinedload(Application.job).joinedload(Job.company),
                 joinedload(Application.internship).joinedload(Internship.company),
+                joinedload(Application.resume),
             )
             .filter(Application.user_id == user.id)
         )
@@ -217,6 +247,7 @@ class ApplicationService:
                 joinedload(Application.user),
                 joinedload(Application.job).joinedload(Job.company),
                 joinedload(Application.internship).joinedload(Internship.company),
+                joinedload(Application.resume),
             )
             .filter(Application.id == application_id)
             .first()
@@ -346,6 +377,7 @@ class ApplicationService:
                 joinedload(Application.user),
                 joinedload(Application.job).joinedload(Job.company),
                 joinedload(Application.internship).joinedload(Internship.company),
+                joinedload(Application.resume),
             )
         )
 
@@ -457,6 +489,31 @@ class ApplicationService:
         return application
 
     @classmethod
+    def get_application_resume_response(
+        cls,
+        db: Session,
+        application_id: int,
+        user: User,
+    ) -> FileResponse:
+        """
+        Secure application-scoped resume download endpoint.
+        Allows download only if:
+        1. Current user is candidate owner of application, OR
+        2. Current user is recruiter whose company owns the posting, OR
+        3. Current user is admin.
+        """
+        from app.services.resume_service import resume_service
+
+        app = cls.get_application_by_id(db, application_id, user)
+        if not app.resume_id or not app.resume:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No resume was attached to this application."
+            )
+
+        return resume_service.get_download_response(app.resume)
+
+    @classmethod
     def check_user_application(
         cls,
         db: Session,
@@ -515,12 +572,34 @@ class ApplicationService:
                 application_type="INTERNSHIP",
             )
 
+        resume_summary = None
+        resume_filename = None
+        resume_type = None
+        resume_size = None
+        if app.resume:
+            resume_summary = ResumeSummary(
+                id=app.resume.id,
+                original_filename=app.resume.original_filename,
+                file_size=app.resume.file_size or 0,
+                mime_type=app.resume.mime_type or "application/pdf",
+                file_extension=app.resume.file_extension or ".pdf",
+                is_default=app.resume.is_default,
+                created_at=app.resume.uploaded_at,
+            )
+            resume_filename = app.resume.original_filename
+            resume_type = app.resume.mime_type
+            resume_size = app.resume.file_size
+
         return ApplicationResponse(
             id=app.id,
             user_id=app.user_id,
             job_id=app.job_id,
             internship_id=app.internship_id,
             resume_id=app.resume_id,
+            resume=resume_summary,
+            resume_filename=resume_filename,
+            resume_type=resume_type,
+            resume_size=resume_size,
             status=app.status,
             cover_letter=app.cover_letter,
             applicant_name_snapshot=app.applicant_name_snapshot,

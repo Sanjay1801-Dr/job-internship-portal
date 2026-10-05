@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # Resume & Storage Configuration (Phase 10)
+    RESUME_STORAGE_PATH: str = "storage/resumes"
+    MAX_RESUME_SIZE_MB: int = 5
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_connection(cls, v: str) -> str:

@@ -64,6 +64,30 @@ export const applicationService = {
     const response = await api.patch(`/applications/${applicationId}/status`, { status });
     return response.data;
   },
+
+  /**
+   * Download resume attached to an application (authorized for applicant, posting company recruiter, or admin).
+   * @param {number|string} applicationId
+   * @param {string} filename - Display filename for save prompt
+   */
+  downloadApplicationResume: async (applicationId, filename = 'application_resume.pdf') => {
+    const response = await api.get(`/applications/${applicationId}/resume`, {
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], {
+      type: response.headers['content-type'] || 'application/pdf',
+    });
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.parentNode.removeChild(link);
+    window.URL.revokeObjectURL(downloadUrl);
+    return true;
+  },
 };
 
 export default applicationService;

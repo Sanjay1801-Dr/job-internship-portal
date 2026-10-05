@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   X,
   Send,
@@ -10,8 +11,12 @@ import {
   AlertCircle,
   Loader2,
   FileText,
+  Star,
+  ExternalLink,
+  Plus,
 } from 'lucide-react';
 import applicationService from '../../services/applicationService';
+import resumeService from '../../services/resumeService';
 
 export default function ApplicationForm({
   targetType = 'JOB', // 'JOB' or 'INTERNSHIP'
@@ -20,10 +25,44 @@ export default function ApplicationForm({
   onSuccess,
 }) {
   const [coverLetter, setCoverLetter] = useState('');
+  const [resumes, setResumes] = useState([]);
+  const [selectedResumeId, setSelectedResumeId] = useState(null);
+  const [loadingResumes, setLoadingResumes] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const MAX_CHARS = 10000;
+
+  useEffect(() => {
+    const fetchResumes = async () => {
+      setLoadingResumes(true);
+      try {
+        const data = await resumeService.getMyResumes();
+        const list = data || [];
+        setResumes(list);
+
+        // Pre-select default resume or first resume
+        const defaultItem = list.find((r) => r.is_default);
+        if (defaultItem) {
+          setSelectedResumeId(defaultItem.id);
+        } else if (list.length > 0) {
+          setSelectedResumeId(list[0].id);
+        }
+      } catch {
+        // Fallback to no selected resume if loading fails
+      } finally {
+        setLoadingResumes(false);
+      }
+    };
+    fetchResumes();
+  }, []);
+
+  const formatFileSize = (bytes) => {
+    if (!bytes) return '0 B';
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 1) return `${mb.toFixed(2)} MB`;
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,6 +77,7 @@ export default function ApplicationForm({
     try {
       const payload = {
         cover_letter: coverLetter.trim() || null,
+        resume_id: selectedResumeId ? Number(selectedResumeId) : null,
       };
 
       let result;
@@ -117,6 +157,115 @@ export default function ApplicationForm({
 
         {/* Application Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Resume Selection (Phase 10) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-indigo-400" />
+                <span>Select Resume</span>
+              </label>
+              <Link
+                to="/resumes"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+              >
+                <span>Upload / Manage Resumes</span>
+                <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {loadingResumes ? (
+              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center gap-2 text-xs text-slate-400">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
+                <span>Loading your uploaded resumes...</span>
+              </div>
+            ) : resumes.length === 0 ? (
+              <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <p className="text-slate-400">
+                  You haven't uploaded any resumes yet. You can apply with your candidate profile snapshot or upload a resume.
+                </p>
+                <Link
+                  to="/resumes"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors flex-shrink-0"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Upload Resume</span>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {resumes.map((r) => {
+                  const isSelected = selectedResumeId === r.id;
+                  return (
+                    <label
+                      key={r.id}
+                      onClick={() => setSelectedResumeId(r.id)}
+                      className={`flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-all duration-150 ${
+                        isSelected
+                          ? 'bg-indigo-950/25 border-indigo-500/50 shadow-sm'
+                          : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <input
+                          type="radio"
+                          name="resume_selection"
+                          checked={isSelected}
+                          onChange={() => setSelectedResumeId(r.id)}
+                          className="w-4 h-4 text-indigo-600 border-slate-700 bg-slate-950 focus:ring-indigo-500"
+                        />
+                        <div className="truncate">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-white truncate">
+                              {r.original_filename}
+                            </span>
+                            {r.is_default && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                <Star className="w-2.5 h-2.5 fill-indigo-400" />
+                                <span>Default</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-400 pt-0.5">
+                            <span className="uppercase font-medium text-slate-300">
+                              {r.file_extension?.replace('.', '') || 'PDF'}
+                            </span>
+                            <span>•</span>
+                            <span>{formatFileSize(r.file_size)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
+
+                {/* Option to apply without a resume */}
+                <label
+                  onClick={() => setSelectedResumeId(null)}
+                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all duration-150 ${
+                    selectedResumeId === null
+                      ? 'bg-indigo-950/25 border-indigo-500/50 shadow-sm'
+                      : 'bg-slate-950/30 border-slate-800/80 hover:border-slate-700 text-slate-400'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="resume_selection"
+                      checked={selectedResumeId === null}
+                      onChange={() => setSelectedResumeId(null)}
+                      className="w-4 h-4 text-indigo-600 border-slate-700 bg-slate-950 focus:ring-indigo-500"
+                    />
+                    <span className="text-xs font-medium text-slate-300">
+                      No resume (Submit with candidate profile snapshot only)
+                    </span>
+                  </div>
+                </label>
+              </div>
+            )}
+          </div>
+
           {/* Cover Letter */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -137,14 +286,14 @@ export default function ApplicationForm({
             </div>
             <textarea
               id="cover_letter"
-              rows={7}
+              rows={5}
               value={coverLetter}
               onChange={(e) => setCoverLetter(e.target.value)}
               placeholder="Introduce yourself, highlight relevant experiences or projects, and explain why you're a great fit for this opportunity..."
               className="w-full px-4 py-3 bg-slate-950/60 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 text-sm leading-relaxed transition-all resize-y"
             />
             <p className="text-xs text-slate-400">
-              Note: Full resume upload &amp; parsing will be available in Phase 10. Your candidate profile snapshot is automatically submitted with this application.
+              Your profile information and selected resume will be securely transmitted to the hiring team.
             </p>
           </div>
 

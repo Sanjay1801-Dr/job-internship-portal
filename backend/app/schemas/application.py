@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.models.application import ApplicationStatus, VALID_STATUS_TRANSITIONS
+from app.schemas.resume import ResumeSummary
 
 
 class ApplicationBase(BaseModel):
@@ -72,6 +73,10 @@ class ApplicationResponse(BaseModel):
     job_id: Optional[int] = None
     internship_id: Optional[int] = None
     resume_id: Optional[int] = None
+    resume: Optional[ResumeSummary] = None
+    resume_filename: Optional[str] = None
+    resume_type: Optional[str] = None
+    resume_size: Optional[int] = None
     status: ApplicationStatus
     cover_letter: Optional[str] = None
     applicant_name_snapshot: Optional[str] = None

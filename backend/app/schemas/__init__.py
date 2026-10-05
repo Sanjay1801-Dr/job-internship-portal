@@ -35,7 +35,15 @@ from app.schemas.internship import (
     InternshipTypeFilter,
     InternshipSortBy,
 )
-from app.schemas.resume import ResumeBase, ResumeCreate, ResumeRead, ResumeUpdate
+from app.schemas.resume import (
+    ResumeBase,
+    ResumeCreate,
+    ResumeRead,
+    ResumeUpdate,
+    ResumeResponse,
+    ResumeListItem,
+    ResumeSummary,
+)
 from app.schemas.saved_job import SavedJobBase, SavedJobCreate, SavedJobRead
 from app.schemas.application import (
     ApplicationBase,
@@ -117,6 +125,9 @@ __all__ = [
     "ResumeCreate",
     "ResumeRead",
     "ResumeUpdate",
+    "ResumeResponse",
+    "ResumeListItem",
+    "ResumeSummary",
     "SavedJobBase",
     "SavedJobCreate",
     "SavedJobRead",
