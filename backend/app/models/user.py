@@ -11,6 +11,8 @@ if TYPE_CHECKING:
     from app.models.application import Application
     from app.models.saved_job import SavedJob
     from app.models.profile import JobseekerProfile
+    from app.models.notification import Notification
+    from app.models.notification_preference import NotificationPreference
 
 
 class UserRole(str, enum.Enum):
@@ -78,6 +80,17 @@ class User(Base):
     )
     profile: Mapped[Optional["JobseekerProfile"]] = relationship(
         "JobseekerProfile",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+    notifications: Mapped[List["Notification"]] = relationship(
+        "Notification",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    notification_preference: Mapped[Optional["NotificationPreference"]] = relationship(
+        "NotificationPreference",
         back_populates="user",
         uselist=False,
         cascade="all, delete-orphan",

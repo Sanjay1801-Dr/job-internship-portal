@@ -212,6 +212,11 @@ __all__ = [
     "JobRecommendationResponse",
     "InternshipRecommendationItem",
     "InternshipRecommendationResponse",
+    "NotificationResponse",
+    "NotificationListResponse",
+    "UnreadCountResponse",
+    "NotificationPreferenceResponse",
+    "NotificationPreferenceUpdate",
 ]
 
 from app.schemas.ai import (
@@ -223,6 +228,13 @@ from app.schemas.ai import (
     JobRecommendationResponse,
     InternshipRecommendationItem,
     InternshipRecommendationResponse,
+)
+from app.schemas.notification import (
+    NotificationResponse,
+    NotificationListResponse,
+    UnreadCountResponse,
+    NotificationPreferenceResponse,
+    NotificationPreferenceUpdate,
 )
 
 

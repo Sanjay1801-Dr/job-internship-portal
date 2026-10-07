@@ -10,7 +10,9 @@ from app.models.internship import Internship
 from app.models.application import Application, ApplicationStatus
 from app.models.application_status_history import ApplicationStatusHistory
 from app.models.profile import JobseekerProfile
+from app.models.notification import NotificationType
 from app.services.application_service import application_service
+from app.services.notification_service import NotificationService
 from app.services.profile_service import profile_service
 from app.schemas.admin import (
     AdminDashboardStatsResponse,
@@ -365,6 +367,29 @@ class AdminService:
         user.is_active = is_active
         db.commit()
         db.refresh(user)
+
+        # Phase 14: Security alert notification
+        try:
+            status_text = "activated" if is_active else "deactivated"
+            NotificationService.create_notification(
+                db=db,
+                user_id=user.id,
+                notification_type=NotificationType.SECURITY,
+                title="Account Status Update",
+                message=f"Your account has been {status_text} by an administrator.",
+                related_entity_type="SECURITY",
+                related_entity_id=user.id,
+                recipient_user=user,
+                force_security=True,
+                email_template_name="security_alert",
+                email_context={
+                    "user_name": user.full_name,
+                    "alert_message": f"Your CareerPulse account status was changed to: {status_text}.",
+                },
+            )
+        except Exception:
+            pass
+
         return user
 
     # -------------------------------------------------------------------------

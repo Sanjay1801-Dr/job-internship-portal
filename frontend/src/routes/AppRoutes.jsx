@@ -27,6 +27,8 @@ import AdminJobsPage from '../pages/admin/AdminJobsPage';
 import AdminInternshipsPage from '../pages/admin/AdminInternshipsPage';
 import AdminApplicationsPage from '../pages/admin/AdminApplicationsPage';
 import AIAssistantPage from '../pages/AIAssistantPage';
+import NotificationsPage from '../pages/NotificationsPage';
+import NotificationPreferencesPage from '../pages/NotificationPreferencesPage';
 
 export default function AppRoutes() {
   return (
@@ -90,6 +92,24 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['JOB_SEEKER']}>
               <ApplicationDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Notifications & Preferences */}
+        <Route
+          path="notifications"
+          element={
+            <ProtectedRoute>
+              <NotificationsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="settings/notifications"
+          element={
+            <ProtectedRoute>
+              <NotificationPreferencesPage />
             </ProtectedRoute>
           }
         />

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, Menu, X, Sparkles, User, LogOut } from 'lucide-react';
 import HealthBadge from './HealthBadge';
+import NotificationBell from './notifications/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -60,7 +61,7 @@ export default function Navbar() {
                     Career<span className="text-indigo-400">Pulse</span>
                   </span>
                   <span className="px-1.5 py-0.5 text-[10px] uppercase font-semibold tracking-wider bg-indigo-500/20 text-indigo-300 rounded border border-indigo-500/30">
-                    Phase 13
+                    Phase 14
                   </span>
                 </div>
                 <span className="text-xs text-slate-400 hidden sm:block">
@@ -95,6 +96,7 @@ export default function Navbar() {
 
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
+                <NotificationBell />
                 <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 text-xs text-slate-300 border border-slate-700/50">
                   <User className="w-3.5 h-3.5 text-indigo-400" />
                   <span className="font-medium text-white">{user?.full_name?.split(' ')[0] || 'User'}</span>
@@ -136,6 +138,7 @@ export default function Navbar() {
           {/* Mobile menu button */}
           <div className="flex md:hidden items-center gap-3">
             <HealthBadge />
+            {isAuthenticated && <NotificationBell />}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -166,6 +169,33 @@ export default function Navbar() {
                 {link.name}
               </Link>
             ))}
+
+            {isAuthenticated && (
+              <>
+                <Link
+                  to="/notifications"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`block px-3 py-2.5 rounded-lg text-base font-medium ${
+                    isActive('/notifications')
+                      ? 'text-white bg-slate-800 border border-slate-700'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                  }`}
+                >
+                  Notifications
+                </Link>
+                <Link
+                  to="/settings/notifications"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`block px-3 py-2.5 rounded-lg text-base font-medium ${
+                    isActive('/settings/notifications')
+                      ? 'text-white bg-slate-800 border border-slate-700'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                  }`}
+                >
+                  Notification Preferences
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="pt-4 border-t border-slate-800/80 flex flex-col gap-2">

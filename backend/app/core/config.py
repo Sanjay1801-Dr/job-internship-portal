@@ -44,6 +44,15 @@ class Settings(BaseSettings):
     AI_MAX_TEXT_LENGTH: int = 50000
     AI_RECOMMENDATION_LIMIT: int = 50
 
+    # Email / Notification Configuration (Phase 14)
+    EMAIL_ENABLED: bool = False
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    EMAIL_FROM: str = "noreply@careerpulse.com"
+    SMTP_USE_TLS: bool = True
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_connection(cls, v: str) -> str:

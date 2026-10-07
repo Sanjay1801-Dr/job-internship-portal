@@ -705,3 +705,105 @@ job-internship-portal/
 - **Automated Test Suite**:
   - **220 total tests passing** (100% pass rate) with 39 new tests in `backend/tests/test_ai.py` verifying text preprocessing, skill extraction, PDF/DOCX parsing, resume analysis, quality scoring, explainable matching, skill-gap analysis, recommendations, and security authorization.
 
+---
+
+## 14. Phase 14 Notifications & Email System Architecture
+
+### 14.1 System Overview & Event Pipeline
+Phase 14 implements a unified notification and email alert system. All notifications are driven through an event-based architecture that checks user preferences prior to persistence and dispatches emails asynchronously.
+
+```
+       [Application / Posting / Admin Event]
+                         |
+                         v
+              +---------------------+
+              | NotificationService |
+              +----------+----------+
+                         |
+     +-------------------+-------------------+
+     |                                       |
+     | [Check Preferences]                   | [Check Email Preferences]
+     v                                       v
++------------------------+          +-------------------------+
+| In-App Notification DB |          | Async BackgroundTasks   |
+| (PostgreSQL Database)  |          | EmailService Dispatch   |
++------------------------+          +------------+------------+
+                                                 |
+                                     +-----------+-----------+
+                                     |                       |
+                                     v                       v
+                              [Dev / Test Mode]       [SMTP Delivery]
+                              (In-Memory Log)         (Secure TLS)
+```
+
+### 14.2 Database Models & Alembic Migration
+- **Revision**: `f3c5d7e9b1a2_add_notifications_module.py` (chained directly from `b4d6f8a0c2e3`).
+- **`Notification` Model (`backend/app/models/notification.py`)**:
+  - `id`: Integer primary key.
+  - `user_id`: Foreign key to `users.id` with `ondelete="CASCADE"`.
+  - `notification_type`: String matching `NotificationType` enum (`APPLICATION_SUBMITTED`, `NEW_APPLICATION_RECEIVED`, `APPLICATION_STATUS_CHANGED`, `APPLICATION_WITHDRAWN`, `JOB_PUBLISHED`, `JOB_CLOSED`, `INTERNSHIP_PUBLISHED`, `INTERNSHIP_CLOSED`, `SYSTEM`, `SECURITY`).
+  - `title`: String (255 chars).
+  - `message`: Text content.
+  - `related_entity_type`: Optional string (`APPLICATION`, `JOB`, `INTERNSHIP`, `COMPANY`, `SECURITY`).
+  - `related_entity_id`: Optional integer ID of the associated entity.
+  - `is_read`: Boolean with default `False`.
+  - `read_at`: Nullable timezone-aware datetime.
+  - `created_at`: Timezone-aware datetime default `func.now()`.
+  - **Indexes**:
+    - `ix_notifications_user_id`, `ix_notifications_notification_type`, `ix_notifications_is_read`, `ix_notifications_created_at`.
+    - Composite indexes: `ix_notifications_user_is_read` (`user_id`, `is_read`) and `ix_notifications_user_created_at` (`user_id`, `created_at desc`).
+- **`NotificationPreference` Model (`backend/app/models/notification_preference.py`)**:
+  - `id`: Integer primary key.
+  - `user_id`: Foreign key to `users.id` with `ondelete="CASCADE"`, unique.
+  - In-app channels: `in_app_application_updates` (default True), `in_app_recommendations` (True), `in_app_recruiter_activity` (True), `in_app_system` (True).
+  - Email channels: `email_application_updates` (default True), `email_recommendations` (False), `email_recruiter_activity` (True), `email_system` (True).
+  - `updated_at`: Nullable timezone-aware datetime.
+  - **Security Invariance**: Critical alerts (`NotificationType.SECURITY`) bypass preference suppression and are guaranteed to deliver.
+
+### 14.3 Notification & Email Services
+- **`NotificationService` (`backend/app/services/notification_service.py`)**:
+  - `get_or_create_preferences(db, user_id)`: Fetches or lazily instantiates default preferences.
+  - `should_deliver_in_app(db, user_id, notification_type)`: Evaluates user toggle for category.
+  - `should_deliver_email(db, user_id, notification_type)`: Evaluates email toggle for category.
+  - `create_notification(db, user_id, notification_type, title, message, ...)`: Creates in-app record if permitted or forced by security policy.
+  - `get_notifications(...)`: Paginated retrieval with newest-first ordering, `unread_only` filter, and `type` filter.
+  - `get_unread_count(db, user_id)`: Fast indexed scalar query.
+  - `mark_as_read(db, notification_id, user_id)`: Safe idempotent single-item read update.
+  - `mark_all_read(db, user_id)`: Batch update for all unread items belonging to the user.
+- **`EmailService` (`backend/app/services/email_service.py`)**:
+  - Configurable through environment: `EMAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM`, `SMTP_USE_TLS`.
+  - Development / Test Mode: When `EMAIL_ENABLED=false`, simulates delivery safely into an in-memory `sent_emails_log` without opening network connections.
+  - Template Engine: Renders structured HTML & plain-text templates for `application_submitted`, `new_application_received`, `application_status_changed`, `application_withdrawn`, and `security_alert`.
+  - Non-blocking execution: Invoked through FastAPI `BackgroundTasks`, isolating response latency and shielding in-app notification persistence from SMTP errors.
+  - Security & Privacy: Never logs SMTP credentials, authorization tokens, or sensitive message content.
+
+### 14.4 REST API Surface (`/api/v1/`)
+- `GET /api/v1/notifications`: List paginated notifications with optional `unread_only` and `type` filtering.
+- `GET /api/v1/notifications/unread-count`: Returns integer `{ "unread_count": N }`.
+- `GET /api/v1/notifications/{id}`: Retrieves single notification verifying user ownership.
+- `PATCH /api/v1/notifications/{id}/read`: Marks single notification as read.
+- `POST /api/v1/notifications/mark-all-read`: Marks all notifications for user as read.
+- `GET /api/v1/notification-preferences`: Retrieves user preference settings.
+- `PUT /api/v1/notification-preferences`: Updates user preference settings with partial fields.
+
+### 14.5 Frontend Integration & Security
+- **`NotificationBell.jsx`**:
+  - Bell trigger in navbar with unread badge counter.
+  - Auto-polls every 30 seconds for real-time responsiveness.
+  - Dropdown popover displaying recent notifications, quick read action, and direct entity routing.
+- **`NotificationsPage.jsx` (`/notifications`)**:
+  - Full-page center with category tabs (`All`, `Unread`, `Applications`, `Postings`, `Security & System`).
+  - Read/unread visual distinction, mark as read toggle, batch "Mark all read" button.
+  - Responsive pagination.
+- **`NotificationPreferencesPage.jsx` (`/settings/notifications`)**:
+  - Dual in-app and email toggle switches for each category.
+  - Explanatory security policy banner highlighting protected alerts.
+- **Navigation Security**:
+  - Notification entities reference strictly internal identifiers (`related_entity_type` + `related_entity_id`).
+  - No arbitrary redirect URLs are stored or accepted, preventing open-redirect attacks.
+  - Target routes enforce their native role-based and ownership checks upon navigation.
+
+### 14.6 Test Suite Validation
+- **Phase 14 Test Suite (`backend/tests/test_notifications.py`)**: **34 comprehensive tests** (100% pass rate).
+- **Full Backend Regression**: **254 total tests passing** with 0 failures across all 14 phases.
+

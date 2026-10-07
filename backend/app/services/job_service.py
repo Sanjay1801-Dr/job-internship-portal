@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.company import Company
 from app.models.job import Job
+from app.models.notification import NotificationType
+from app.models.user import User
 from app.schemas.job import JobCreate, JobUpdate
+from app.services.notification_service import NotificationService
 
 
 class JobService:
@@ -259,6 +262,30 @@ class JobService:
         job.is_published = is_published
         db.commit()
         db.refresh(job)
+
+        try:
+            notif_type = NotificationType.JOB_PUBLISHED if is_published else NotificationType.JOB_CLOSED
+            status_text = "published and live" if is_published else "unpublished/closed"
+            if job.company_id:
+                recruiters = (
+                    db.query(User)
+                    .filter(User.company_id == job.company_id, User.is_active == True)
+                    .all()
+                )
+                for recruiter in recruiters:
+                    NotificationService.create_notification(
+                        db=db,
+                        user_id=recruiter.id,
+                        notification_type=notif_type,
+                        title=f"Job Posting {status_text.capitalize()}",
+                        message=f"Job '{job.title}' is now {status_text}.",
+                        related_entity_type="JOB",
+                        related_entity_id=job.id,
+                        recipient_user=recruiter,
+                    )
+        except Exception:
+            pass
+
         return job
 
     @staticmethod

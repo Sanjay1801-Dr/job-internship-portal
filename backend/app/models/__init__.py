@@ -17,6 +17,8 @@ from app.models.profile import (
     ProficiencyLevel,
     ExperienceType,
 )
+from app.models.notification import Notification, NotificationType
+from app.models.notification_preference import NotificationPreference
 
 __all__ = [
     "User",
@@ -39,5 +41,8 @@ __all__ = [
     "Certification",
     "ProficiencyLevel",
     "ExperienceType",
+    "Notification",
+    "NotificationType",
+    "NotificationPreference",
 ]
 

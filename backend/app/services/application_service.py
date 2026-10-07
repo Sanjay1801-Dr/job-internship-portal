@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple
-from fastapi import HTTPException, status
+from fastapi import BackgroundTasks, HTTPException, status
 from fastapi.responses import FileResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -9,8 +9,10 @@ from app.models.application_status_history import ApplicationStatusHistory
 from app.models.company import Company
 from app.models.job import Job
 from app.models.internship import Internship
+from app.models.notification import NotificationType
 from app.models.resume import Resume
 from app.models.user import User, UserRole
+from app.services.notification_service import NotificationService
 from app.schemas.application import (
     JobApplicationCreate,
     InternshipApplicationCreate,
@@ -39,6 +41,7 @@ class ApplicationService:
         job_id: int,
         user: User,
         payload: JobApplicationCreate,
+        background_tasks: Optional[BackgroundTasks] = None,
     ) -> Application:
         """Submit a candidate application for an active, published job."""
         if user.role != UserRole.JOB_SEEKER:
@@ -123,6 +126,57 @@ class ApplicationService:
         db.add(initial_history)
         db.commit()
         db.refresh(application)
+
+        # Phase 14: Event-driven notifications and email dispatch
+        try:
+            company_name = job.company.name if job.company else "the company"
+            # 1. Candidate confirmation
+            NotificationService.create_notification(
+                db=db,
+                user_id=user.id,
+                notification_type=NotificationType.APPLICATION_SUBMITTED,
+                title="Application Submitted",
+                message=f"Your application for '{job.title}' at {company_name} was submitted successfully.",
+                related_entity_type="APPLICATION",
+                related_entity_id=application.id,
+                background_tasks=background_tasks,
+                recipient_user=user,
+                email_template_name="application_submitted",
+                email_context={
+                    "user_name": user.full_name,
+                    "posting_title": job.title,
+                    "company_name": company_name,
+                },
+            )
+
+            # 2. Company recruiters notification
+            if job.company_id:
+                recruiters = (
+                    db.query(User)
+                    .filter(User.company_id == job.company_id, User.is_active == True)
+                    .all()
+                )
+                for recruiter in recruiters:
+                    NotificationService.create_notification(
+                        db=db,
+                        user_id=recruiter.id,
+                        notification_type=NotificationType.NEW_APPLICATION_RECEIVED,
+                        title="New Application Received",
+                        message=f"{user.full_name} applied for {job.title}.",
+                        related_entity_type="APPLICATION",
+                        related_entity_id=application.id,
+                        background_tasks=background_tasks,
+                        recipient_user=recruiter,
+                        email_template_name="new_application_received",
+                        email_context={
+                            "user_name": recruiter.full_name,
+                            "candidate_name": user.full_name,
+                            "posting_title": job.title,
+                        },
+                    )
+        except Exception:
+            pass
+
         return application
 
     @classmethod
@@ -132,6 +186,7 @@ class ApplicationService:
         internship_id: int,
         user: User,
         payload: InternshipApplicationCreate,
+        background_tasks: Optional[BackgroundTasks] = None,
     ) -> Application:
         """Submit a candidate application for an active, published internship."""
         if user.role != UserRole.JOB_SEEKER:
@@ -216,6 +271,57 @@ class ApplicationService:
         db.add(initial_history)
         db.commit()
         db.refresh(application)
+
+        # Phase 14: Event-driven notifications and email dispatch
+        try:
+            company_name = internship.company.name if internship.company else "the company"
+            # 1. Candidate confirmation
+            NotificationService.create_notification(
+                db=db,
+                user_id=user.id,
+                notification_type=NotificationType.APPLICATION_SUBMITTED,
+                title="Application Submitted",
+                message=f"Your application for '{internship.title}' at {company_name} was submitted successfully.",
+                related_entity_type="APPLICATION",
+                related_entity_id=application.id,
+                background_tasks=background_tasks,
+                recipient_user=user,
+                email_template_name="application_submitted",
+                email_context={
+                    "user_name": user.full_name,
+                    "posting_title": internship.title,
+                    "company_name": company_name,
+                },
+            )
+
+            # 2. Company recruiters notification
+            if internship.company_id:
+                recruiters = (
+                    db.query(User)
+                    .filter(User.company_id == internship.company_id, User.is_active == True)
+                    .all()
+                )
+                for recruiter in recruiters:
+                    NotificationService.create_notification(
+                        db=db,
+                        user_id=recruiter.id,
+                        notification_type=NotificationType.NEW_APPLICATION_RECEIVED,
+                        title="New Application Received",
+                        message=f"{user.full_name} applied for {internship.title}.",
+                        related_entity_type="APPLICATION",
+                        related_entity_id=application.id,
+                        background_tasks=background_tasks,
+                        recipient_user=recruiter,
+                        email_template_name="new_application_received",
+                        email_context={
+                            "user_name": recruiter.full_name,
+                            "candidate_name": user.full_name,
+                            "posting_title": internship.title,
+                        },
+                    )
+        except Exception:
+            pass
+
         return application
 
     @classmethod
@@ -323,6 +429,7 @@ class ApplicationService:
         application_id: int,
         user: User,
         reason: Optional[str] = None,
+        background_tasks: Optional[BackgroundTasks] = None,
     ) -> Application:
         """Allow a candidate to withdraw their own active application."""
         if user.role != UserRole.JOB_SEEKER:
@@ -388,6 +495,70 @@ class ApplicationService:
         db.add(history)
         db.commit()
         db.refresh(application)
+
+        # Phase 14: Withdrawal notifications
+        try:
+            posting_title = (
+                application.job.title if application.job
+                else (application.internship.title if application.internship else "the position")
+            )
+            company_name = (
+                application.job.company.name if application.job and application.job.company
+                else (application.internship.company.name if application.internship and application.internship.company else "the company")
+            )
+            # 1. Candidate confirmation
+            NotificationService.create_notification(
+                db=db,
+                user_id=user.id,
+                notification_type=NotificationType.APPLICATION_WITHDRAWN,
+                title="Application Withdrawn",
+                message=f"You have withdrawn your application for '{posting_title}' at {company_name}.",
+                related_entity_type="APPLICATION",
+                related_entity_id=application.id,
+                background_tasks=background_tasks,
+                recipient_user=user,
+                email_template_name="application_withdrawn",
+                email_context={
+                    "user_name": user.full_name,
+                    "posting_title": posting_title,
+                    "company_name": company_name,
+                    "is_recruiter": False,
+                },
+            )
+
+            # 2. Company recruiters
+            company_id = (
+                application.job.company_id if application.job
+                else (application.internship.company_id if application.internship else None)
+            )
+            if company_id:
+                recruiters = (
+                    db.query(User)
+                    .filter(User.company_id == company_id, User.is_active == True)
+                    .all()
+                )
+                for recruiter in recruiters:
+                    NotificationService.create_notification(
+                        db=db,
+                        user_id=recruiter.id,
+                        notification_type=NotificationType.APPLICATION_WITHDRAWN,
+                        title="Application Withdrawn",
+                        message=f"{user.full_name} has withdrawn their application for '{posting_title}'.",
+                        related_entity_type="APPLICATION",
+                        related_entity_id=application.id,
+                        background_tasks=background_tasks,
+                        recipient_user=recruiter,
+                        email_template_name="application_withdrawn",
+                        email_context={
+                            "user_name": recruiter.full_name,
+                            "candidate_name": user.full_name,
+                            "posting_title": posting_title,
+                            "is_recruiter": True,
+                        },
+                    )
+        except Exception:
+            pass
+
         return application
 
     @classmethod
@@ -467,6 +638,7 @@ class ApplicationService:
         new_status: ApplicationStatus,
         user: User,
         comment: Optional[str] = None,
+        background_tasks: Optional[BackgroundTasks] = None,
     ) -> Application:
         """Update an application status with role, company ownership, state transition, and audit history."""
         if user.role not in [UserRole.RECRUITER, UserRole.ADMIN]:
@@ -553,6 +725,41 @@ class ApplicationService:
         db.add(history)
         db.commit()
         db.refresh(application)
+
+        # Phase 14: Candidate notification on status update
+        try:
+            posting_title = (
+                application.job.title if application.job
+                else (application.internship.title if application.internship else "your application")
+            )
+            company_name = (
+                application.job.company.name if application.job and application.job.company
+                else (application.internship.company.name if application.internship and application.internship.company else "the employer")
+            )
+            candidate = application.user or db.query(User).filter(User.id == application.user_id).first()
+            if candidate:
+                NotificationService.create_notification(
+                    db=db,
+                    user_id=candidate.id,
+                    notification_type=NotificationType.APPLICATION_STATUS_CHANGED,
+                    title="Application Status Updated",
+                    message=f"Your application for '{posting_title}' at {company_name} has been updated to {new_status.value}.",
+                    related_entity_type="APPLICATION",
+                    related_entity_id=application.id,
+                    background_tasks=background_tasks,
+                    recipient_user=candidate,
+                    email_template_name="application_status_changed",
+                    email_context={
+                        "user_name": candidate.full_name,
+                        "posting_title": posting_title,
+                        "company_name": company_name,
+                        "new_status": new_status.value,
+                        "comment": clean_comment,
+                    },
+                )
+        except Exception:
+            pass
+
         return application
 
     @classmethod

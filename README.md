@@ -1,6 +1,6 @@
 # Full-Stack Job & Internship Portal
 
-[![Phase](https://img.shields.io/badge/Phase-13%20AI%20Features-blue.svg)](https://github.com/)
+[![Phase](https://img.shields.io/badge/Phase-14%20Notifications%20%26%20Email-blue.svg)](https://github.com/)
 [![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite%20%7C%20TailwindCSS-61DAFB.svg)](https://react.dev/)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Uvicorn%20%7C%20Pydantic-009688.svg)](https://fastapi.tiangolo.com/)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL-336791.svg)](https://www.postgresql.org/)
@@ -44,9 +44,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 13 Completed
+## 🚀 Current Development Status: Phase 14 Completed
 
-This repository represents the completed **PHASE 13 — AI-Powered Features**:
+This repository represents the completed **PHASE 14 — Notifications & Email System**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -117,7 +117,15 @@ This repository represents the completed **PHASE 13 — AI-Powered Features**:
   - Detailed skill-gap analysis with matched, missing, and suggested learning areas.
   - Personalized job and internship recommendation engines ranked by match score.
   - Frontend AI Career Assistant dashboard (`/ai`), embedded match score cards on job and internship detail pages, and role-based access control.
-- [x] Expanded test suite to **220 automated unit, integration, and security tests** with 100% pass rate.
+- [x] Implemented **Unified Notifications & Email Alert System** (Phase 14):
+  - In-app notification engine with `Notification` model, composite indexes, read/unread states, pagination, and direct entity navigation.
+  - Granular multi-channel preferences with `NotificationPreference` model (in-app vs email toggles) protecting security-critical alerts from deactivation.
+  - Asynchronous `EmailService` utilizing FastAPI `BackgroundTasks`, HTML/plain-text templates, and offline development/test simulation mode (`EMAIL_ENABLED=false`).
+  - Automated lifecycle event hooks: application submissions, status updates, withdrawals, job/internship publish/closure, and administrative security actions.
+  - REST endpoints at `/api/v1/notifications` (list, unread count, read patch, mark all read) and `/api/v1/notification-preferences` (get, update).
+  - Frontend UI components: interactive `NotificationBell` with polling and counter badge, full-page notification center (`/notifications`), and preferences editor (`/settings/notifications`).
+  - Strict navigation security: entity-relative routing, zero open-redirect surface, and enforced role/ownership authorization.
+- [x] Expanded test suite to **254 automated unit, integration, and security tests** with 100% pass rate.
 
 ---
 
@@ -323,6 +331,8 @@ copy .env.example .env
 | `/admin/jobs` | `AdminJobsPage` | `ADMIN` | Job postings oversight, search, status filtering, details modal, and moderation controls. |
 | `/admin/internships` | `AdminInternshipsPage` | `ADMIN` | Internship postings oversight, search, status filtering, details modal, and moderation controls. |
 | `/admin/applications` | `AdminApplicationsPage` | `ADMIN` | Global application monitoring across all postings, details modal with attached resume download, and audit history. |
+| `/notifications` | `NotificationsPage` | Authenticated | Notification center with category filtering (applications, postings, system), unread tracking, and pagination. |
+| `/settings/notifications` | `NotificationPreferencesPage` | Authenticated | Notification preferences management: in-app and email toggles with policy protection for security alerts. |
 | `*` | `NotFoundPage` | Public | 404 fallback page. |
 
 ---

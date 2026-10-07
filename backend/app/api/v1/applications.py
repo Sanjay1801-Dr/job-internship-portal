@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,7 @@ router = APIRouter(prefix="/applications", tags=["Applications"])
 def apply_to_job(
     job_id: int,
     payload: JobApplicationCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> ApplicationResponse:
@@ -39,6 +40,7 @@ def apply_to_job(
         job_id=job_id,
         user=current_user,
         payload=payload,
+        background_tasks=background_tasks,
     )
     return application_service.format_application_response(app)
 
@@ -53,6 +55,7 @@ def apply_to_job(
 def apply_to_internship(
     internship_id: int,
     payload: InternshipApplicationCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> ApplicationResponse:
@@ -61,6 +64,7 @@ def apply_to_internship(
         internship_id=internship_id,
         user=current_user,
         payload=payload,
+        background_tasks=background_tasks,
     )
     return application_service.format_application_response(app)
 
@@ -209,6 +213,7 @@ def get_application_history(
 def withdraw_application(
     application_id: int,
     payload: Optional[ApplicationWithdrawRequest] = None,
+    background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> ApplicationResponse:
@@ -218,6 +223,7 @@ def withdraw_application(
         application_id=application_id,
         user=current_user,
         reason=reason,
+        background_tasks=background_tasks,
     )
     return application_service.format_application_response(app, include_history=True)
 
@@ -232,6 +238,7 @@ def withdraw_application(
 def update_application_status(
     application_id: int,
     payload: ApplicationStatusUpdate,
+    background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ) -> ApplicationResponse:
@@ -241,6 +248,7 @@ def update_application_status(
         new_status=payload.status,
         user=current_user,
         comment=payload.comment,
+        background_tasks=background_tasks,
     )
     return application_service.format_application_response(app, include_history=True)
 

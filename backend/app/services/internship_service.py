@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.company import Company
 from app.models.internship import Internship
+from app.models.notification import NotificationType
+from app.models.user import User
 from app.schemas.internship import InternshipCreate, InternshipUpdate
+from app.services.notification_service import NotificationService
 
 
 def extract_numeric_stipend(val: Optional[str]) -> Optional[float]:
@@ -287,6 +290,30 @@ class InternshipService:
         internship.is_published = is_published
         db.commit()
         db.refresh(internship)
+
+        try:
+            notif_type = NotificationType.INTERNSHIP_PUBLISHED if is_published else NotificationType.INTERNSHIP_CLOSED
+            status_text = "published and live" if is_published else "unpublished/closed"
+            if internship.company_id:
+                recruiters = (
+                    db.query(User)
+                    .filter(User.company_id == internship.company_id, User.is_active == True)
+                    .all()
+                )
+                for recruiter in recruiters:
+                    NotificationService.create_notification(
+                        db=db,
+                        user_id=recruiter.id,
+                        notification_type=notif_type,
+                        title=f"Internship Posting {status_text.capitalize()}",
+                        message=f"Internship '{internship.title}' is now {status_text}.",
+                        related_entity_type="INTERNSHIP",
+                        related_entity_id=internship.id,
+                        recipient_user=recruiter,
+                    )
+        except Exception:
+            pass
+
         return internship
 
     @staticmethod
