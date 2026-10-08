@@ -1,8 +1,17 @@
-from fastapi import FastAPI
+import logging
+from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from app.api import api_router
+from app.core.config import settings
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.schemas.health import RootMessageResponse
+
+logger = logging.getLogger("app.security")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -12,7 +21,10 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS Middleware
+# 1. Security Headers Middleware (Nosniff, X-Frame-Options, CSP, Referrer, Permissions)
+app.add_middleware(SecurityHeadersMiddleware)
+
+# 2. CORS Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
@@ -20,6 +32,40 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# 3. Global Safe Exception Handlers (Prevent stack trace & sensitive leakage on 500s)
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": jsonable_encoder(exc.errors())},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    # Log details safely server-side without exposing internal state to client
+    logger.error(
+        "Unhandled exception on %s %s: %s",
+        request.method,
+        request.url.path,
+        exc,
+        exc_info=True,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "An internal server error occurred. Please try again later."},
+    )
 
 # Root endpoint
 @app.get(

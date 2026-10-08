@@ -1,10 +1,11 @@
 # Full-Stack Job & Internship Portal
 
-[![Phase](https://img.shields.io/badge/Phase-14%20Notifications%20%26%20Email-blue.svg)](https://github.com/)
+[![Phase](https://img.shields.io/badge/Phase-15%20Security%20Hardening-emerald.svg)](https://github.com/)
 [![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite%20%7C%20TailwindCSS-61DAFB.svg)](https://react.dev/)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20Uvicorn%20%7C%20Pydantic-009688.svg)](https://fastapi.tiangolo.com/)
 [![Database](https://img.shields.io/badge/Database-PostgreSQL-336791.svg)](https://www.postgresql.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/Tests-302%20Passing-success.svg)](https://github.com/)
 
 A modern, production-grade web platform engineered to connect students, job seekers, and recruiters with curated employment and internship opportunities. Built with a clean decoupled architecture featuring **React (Vite) + Tailwind CSS** on the frontend and **FastAPI (Python) + SQLAlchemy** on the backend.
 
@@ -33,9 +34,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 - **Framework**: [FastAPI](https://fastapi.tiangolo.com/) (High-performance asynchronous Python REST framework)
 - **ASGI Server**: [Uvicorn](https://www.uvicorn.org/) (Fast asynchronous worker process)
 - **Data Validation & Settings**: [Pydantic v2](https://docs.pydantic.dev/) & [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/)
-- **ORM & Data Layer**: [SQLAlchemy 2.0](https://www.sqlalchemy.org/) *(Prepared for Phase 2)*
-- **Database**: [PostgreSQL](https://www.postgresql.org/) *(Prepared for Phase 2)*
-- **Testing**: [Pytest](https://docs.pytest.org/) & [HTTPX](https://www.python-httpx.org/) (Asynchronous integration tests)
+- **ORM & Data Layer**: [SQLAlchemy 2.0](https://www.sqlalchemy.org/)
+- **Database**: [PostgreSQL](https://www.postgresql.org/) (SQLite for hermetic in-memory test isolation)
+- **Testing**: [Pytest](https://docs.pytest.org/) & [HTTPX](https://www.python-httpx.org/) (302 automated tests)
 
 ### Development Environment
 - **Operating System**: Windows
@@ -44,9 +45,9 @@ The **Full-Stack Job & Internship Portal** is architected to address inefficienc
 
 ---
 
-## 🚀 Current Development Status: Phase 14 Completed
+## 🚀 Current Development Status: Phase 15 Completed
 
-This repository represents the completed **PHASE 14 — Notifications & Email System**:
+This repository represents the completed **PHASE 15 — Security Hardening, Verification, and Reliability**:
 - [x] Initialized root project directory structure and repository configuration (Phase 1).
 - [x] Configured backend FastAPI REST service with health check and root endpoints (Phase 1).
 - [x] Built frontend Vite React application with responsive Tailwind CSS styling (Phase 1).
@@ -124,8 +125,17 @@ This repository represents the completed **PHASE 14 — Notifications & Email Sy
   - Automated lifecycle event hooks: application submissions, status updates, withdrawals, job/internship publish/closure, and administrative security actions.
   - REST endpoints at `/api/v1/notifications` (list, unread count, read patch, mark all read) and `/api/v1/notification-preferences` (get, update).
   - Frontend UI components: interactive `NotificationBell` with polling and counter badge, full-page notification center (`/notifications`), and preferences editor (`/settings/notifications`).
-  - Strict navigation security: entity-relative routing, zero open-redirect surface, and enforced role/ownership authorization.
-- [x] Expanded test suite to **254 automated unit, integration, and security tests** with 100% pass rate.
+- [x] **Harden Security & Full System Reliability** (Phase 15):
+  - Performed structured 16-area Security Audit documented in `docs/security-audit.md`.
+  - Hardened authentication dependencies: prevented deactivated accounts from executing requests with active JWTs.
+  - Eliminated IDOR/BOLA across candidate profiles, resumes, applications, companies, and notifications.
+  - Added strict URI sanitization in Pydantic schemas rejecting `javascript:`, `data:`, and `vbscript:` schemes.
+  - Added 3-tier file upload verification: null-byte rejection, path normalization, and magic signature byte inspection.
+  - Implemented lightweight thread-safe sliding window `InProcessRateLimiter` with auto-pruning, HTTP 429, and `Retry-After`.
+  - Added `SecurityHeadersMiddleware`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection`, and `Content-Security-Policy`.
+  - Added global safe exception handling preventing stack trace and internal path disclosure on 500s.
+  - Created 48 dedicated security regression tests in `backend/tests/test_security.py`.
+  - Full test suite passes: **302 automated tests passing with 100% success rate**.
 
 ---
 
@@ -300,6 +310,23 @@ copy .env.example .env
 
 5. Open your browser and navigate to:
    [http://localhost:5173/](http://localhost:5173/)
+
+---
+
+## 🛡️ Security Architecture & Hardening
+
+CareerPulse implements defense-in-depth principles across all architectural tiers:
+
+1. **Authentication**: Stateless HMAC-SHA256 JWT tokens with explicit expiration, subject claims, and active account verification. Passwords hashed using **Argon2id** (`m=65536, t=3, p=4`). Revoked/deactivated accounts are blocked server-side on every request. Password hashes are never exposed via APIs.
+2. **Authorization & IDOR Protection**: Server-authoritative ownership verification across candidate profiles, resumes, applications, and recruiter company workspaces. Jobseekers cannot access other users' portfolios; recruiters cannot inspect or alter competitor data.
+3. **File Upload Security**: 3-tier validation for PDF and DOCX files (5 MB ceiling, null-byte rejection, filename path traversal normalization, and magic byte signature verification). Uploads are assigned safe internal UUID filenames stored outside web-accessible roots.
+4. **Input Validation**: Strict Pydantic v2 schemas across all public endpoints with boundary enforcement on string lengths, safe URI scheme validation (`javascript:`, `data:`, `vbscript:` prohibited), and bounded pagination parameters (`page_size <= 100`).
+5. **Database & SQL Safety**: 100% SQLAlchemy 2.0 type-safe parameterized query construction. No raw string interpolation. Search queries utilize parameterized `ilike()` filters, and column sorting enforces a strict whitelist.
+6. **XSS & Output Safety**: Zero usage of unescaped HTML injection (`dangerouslySetInnerHTML`) in React. External hyperlinks are sanitized via `getSafeUrl()` and rendered with `rel="noopener noreferrer"`.
+7. **Abuse Prevention & Rate Limiting**: In-process sliding window rate limiting (`InProcessRateLimiter`) with automatic timestamp pruning, returning HTTP 429 and standard `Retry-After` headers on sensitive endpoints (login, registration, upload, AI).
+8. **Security Headers & CORS**: Custom ASGI middleware injects `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection`, and `Content-Security-Policy`. CORS explicitly whitelist-checked without wildcard origins in production.
+9. **AI Privacy & Limits**: AI endpoints strictly bounded by `AI_MAX_TEXT_LENGTH = 50,000` to prevent memory exhaustion. Private candidate resumes are restricted to candidate owners and administrators.
+10. **Error Handling & Secret Hygiene**: Unhandled server exceptions return sanitized JSON without leaking stack traces, database credentials, or filesystem paths. Environment credentials and SMTP secrets are strictly redacted from logs.
 
 ---
 

@@ -51,7 +51,7 @@ export default function Footer() {
                 <a 
                   href="http://localhost:8000/docs" 
                   target="_blank" 
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="hover:text-indigo-400 transition-colors inline-flex items-center gap-1"
                 >
                   API Docs (Swagger)

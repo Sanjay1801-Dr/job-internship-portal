@@ -4,6 +4,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_active_user
+from app.core.rate_limiter import rate_limit_upload
 from app.database.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.resume import ResumeResponse
@@ -16,6 +17,7 @@ router = APIRouter(prefix="/resumes", tags=["Resumes"])
     "",
     response_model=ResumeResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_upload)],
     summary="Upload Resume",
     description="Allows an authenticated JOB_SEEKER to upload a new resume (.pdf or .docx, max 5 MB).",
 )

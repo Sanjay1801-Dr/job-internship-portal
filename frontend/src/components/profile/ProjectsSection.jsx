@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, FolderGit2, ExternalLink, X } from 'lucide-react';
+import { getSafeUrl } from '../../utils/url';
 
 
 export default function ProjectsSection({ projects = [], onAddProject, onDeleteProject }) {
@@ -210,9 +211,9 @@ export default function ProjectsSection({ projects = [], onAddProject, onDeleteP
               <div className="flex items-center gap-3 pt-3 border-t border-slate-800/80 text-xs font-medium">
                 {proj.project_url && (
                   <a
-                    href={proj.project_url}
+                    href={getSafeUrl(proj.project_url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> Live Demo
@@ -220,9 +221,9 @@ export default function ProjectsSection({ projects = [], onAddProject, onDeleteP
                 )}
                 {proj.github_url && (
                   <a
-                    href={proj.github_url}
+                    href={getSafeUrl(proj.github_url)}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition"
                   >
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">

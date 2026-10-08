@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_active_user, require_admin
 from app.database.session import get_db
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.common import PaginatedResponse
 from app.schemas.user import UserCreate, UserResponse
 from app.services.user_service import user_service
@@ -48,6 +48,11 @@ def get_user(
     db: DbSession,
     current_user: ActiveUser,
 ) -> UserResponse:
+    if current_user.id != user_id and current_user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to view another user's account details.",
+        )
     user = user_service.get_by_id(db, user_id=user_id)
     if not user:
         raise HTTPException(

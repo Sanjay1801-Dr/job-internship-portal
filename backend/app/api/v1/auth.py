@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_active_user
+from app.core.rate_limiter import rate_limit_login, rate_limit_register
 from app.database.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
@@ -24,6 +25,7 @@ DbSession = Annotated[Session, Depends(get_db)]
     "/register",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_register)],
     summary="Register new user",
     description="Register as a JOB_SEEKER or RECRUITER with secure Argon2 password hashing.",
 )
@@ -36,6 +38,7 @@ def register(register_in: UserRegister, db: DbSession) -> UserResponse:
     "/login",
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit_login)],
     summary="User login",
     description="Authenticate with email and password to receive a JWT access token.",
 )

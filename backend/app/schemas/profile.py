@@ -1,8 +1,21 @@
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 from app.models.profile import ExperienceType, ProficiencyLevel
+
+
+def validate_safe_url(url: Optional[str]) -> Optional[str]:
+    """Validate that URL does not contain dangerous schemes like javascript: or data:"""
+    if not url:
+        return None
+    trimmed = url.strip()
+    if not trimmed:
+        return None
+    lower = trimmed.lower()
+    if lower.startswith(("javascript:", "data:", "vbscript:", "file:")):
+        raise ValueError("URL contains a disallowed or insecure scheme.")
+    return trimmed
 
 
 # ==============================================================================
@@ -164,6 +177,11 @@ class ProjectBase(BaseModel):
     start_date: Optional[date] = None
     end_date: Optional[date] = None
 
+    @field_validator("project_url", "github_url")
+    @classmethod
+    def check_project_urls(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_url(v)
+
     @model_validator(mode="after")
     def validate_dates(self):
         if self.start_date and self.end_date and self.start_date > self.end_date:
@@ -183,6 +201,11 @@ class ProjectUpdate(BaseModel):
     github_url: Optional[str] = Field(default=None, max_length=512)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
+
+    @field_validator("project_url", "github_url")
+    @classmethod
+    def check_project_update_urls(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_url(v)
 
     @model_validator(mode="after")
     def validate_dates(self):
@@ -211,6 +234,11 @@ class CertificationBase(BaseModel):
     credential_id: Optional[str] = Field(default=None, max_length=255)
     credential_url: Optional[str] = Field(default=None, max_length=512)
 
+    @field_validator("credential_url")
+    @classmethod
+    def check_cert_url(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_url(v)
+
     @model_validator(mode="after")
     def validate_expiry(self):
         if self.expiry_date and self.issue_date > self.expiry_date:
@@ -229,6 +257,11 @@ class CertificationUpdate(BaseModel):
     expiry_date: Optional[date] = None
     credential_id: Optional[str] = Field(default=None, max_length=255)
     credential_url: Optional[str] = Field(default=None, max_length=512)
+
+    @field_validator("credential_url")
+    @classmethod
+    def check_cert_update_url(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_url(v)
 
     @model_validator(mode="after")
     def validate_expiry(self):
@@ -263,6 +296,11 @@ class ProfileBase(BaseModel):
     github_url: Optional[str] = Field(default=None, max_length=512)
     portfolio_url: Optional[str] = Field(default=None, max_length=512)
     profile_image_url: Optional[str] = Field(default=None, max_length=1024)
+
+    @field_validator("website_url", "linkedin_url", "github_url", "portfolio_url", "profile_image_url")
+    @classmethod
+    def check_profile_urls(cls, v: Optional[str]) -> Optional[str]:
+        return validate_safe_url(v)
 
 
 class ProfileCreate(ProfileBase):

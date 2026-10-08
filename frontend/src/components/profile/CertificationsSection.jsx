@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Award, ExternalLink, Calendar, X } from 'lucide-react';
+import { getSafeUrl } from '../../utils/url';
 
 export default function CertificationsSection({ certifications = [], onAddCertification, onDeleteCertification }) {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -188,9 +189,9 @@ export default function CertificationsSection({ certifications = [], onAddCertif
                   )}
                   {cert.credential_url && (
                     <a
-                      href={cert.credential_url}
+                      href={getSafeUrl(cert.credential_url)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300"
                     >
                       <ExternalLink className="w-3 h-3" /> Verify Credential

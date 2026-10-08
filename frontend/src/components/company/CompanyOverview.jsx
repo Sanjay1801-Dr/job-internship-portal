@@ -11,6 +11,7 @@ import {
   Calendar,
   ShieldCheck,
 } from 'lucide-react';
+import { getSafeUrl } from '../../utils/url';
 
 export default function CompanyOverview({ company, summary }) {
   if (!company) return null;
@@ -92,7 +93,7 @@ export default function CompanyOverview({ company, summary }) {
               </span>
               {company.website ? (
                 <a
-                  href={company.website}
+                  href={getSafeUrl(company.website)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-400 hover:text-indigo-300 font-medium truncate max-w-[200px]"

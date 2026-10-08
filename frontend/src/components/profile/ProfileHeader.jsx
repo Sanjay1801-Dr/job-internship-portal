@@ -1,5 +1,6 @@
 import React from 'react';
 import { MapPin, Mail, Phone, Globe, ExternalLink, Edit3, UserCheck } from 'lucide-react';
+import { getSafeUrl } from '../../utils/url';
 
 
 export default function ProfileHeader({ profile, user, onEditClick }) {
@@ -72,9 +73,9 @@ export default function ProfileHeader({ profile, user, onEditClick }) {
             <div className="flex flex-wrap items-center gap-2 mt-4">
               {profile?.github_url && (
                 <a
-                  href={profile.github_url}
+                  href={getSafeUrl(profile.github_url)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition"
                 >
                   <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -85,9 +86,9 @@ export default function ProfileHeader({ profile, user, onEditClick }) {
               )}
               {profile?.linkedin_url && (
                 <a
-                  href={profile.linkedin_url}
+                  href={getSafeUrl(profile.linkedin_url)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 border border-blue-500/30 transition"
                 >
                   <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -98,9 +99,9 @@ export default function ProfileHeader({ profile, user, onEditClick }) {
               )}
               {profile?.portfolio_url && (
                 <a
-                  href={profile.portfolio_url}
+                  href={getSafeUrl(profile.portfolio_url)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 transition"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> Portfolio
@@ -108,9 +109,9 @@ export default function ProfileHeader({ profile, user, onEditClick }) {
               )}
               {profile?.website_url && (
                 <a
-                  href={profile.website_url}
+                  href={getSafeUrl(profile.website_url)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition"
                 >
                   <Globe className="w-3.5 h-3.5" /> Website

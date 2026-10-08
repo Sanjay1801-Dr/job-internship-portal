@@ -78,6 +78,13 @@ class ResumeService:
         Validate file extension, MIME type, file size, and magic byte signatures.
         Returns: (file_extension, canonical_mime_type, file_size)
         """
+        # Check null bytes in filename
+        if "\x00" in (filename or ""):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Null bytes are prohibited in filenames."
+            )
+
         # 1. File size check
         file_size = len(content)
         if file_size == 0:
@@ -183,6 +190,11 @@ class ResumeService:
             )
 
         raw_filename = upload_file.filename or "resume.pdf"
+        if "\x00" in raw_filename:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Null bytes are prohibited in filenames."
+            )
         clean_filename = self.sanitize_filename(raw_filename)
 
         # Read file binary
@@ -319,6 +331,11 @@ class ResumeService:
         resume = self.get_user_resume(db, resume_id, user)
 
         raw_filename = upload_file.filename or "resume.pdf"
+        if "\x00" in raw_filename:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Null bytes are prohibited in filenames."
+            )
         clean_filename = self.sanitize_filename(raw_filename)
 
         try:

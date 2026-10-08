@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     EMAIL_FROM: str = "noreply@careerpulse.com"
     SMTP_USE_TLS: bool = True
 
+    # Security & Rate Limiting Configuration (Phase 15)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_LOGIN_PER_MINUTE: int = 15
+    RATE_LIMIT_REGISTER_PER_MINUTE: int = 10
+    RATE_LIMIT_UPLOAD_PER_MINUTE: int = 20
+    RATE_LIMIT_AI_PER_MINUTE: int = 30
+    MAX_PAGE_SIZE: int = 100
+    SECURITY_HEADERS_ENABLED: bool = True
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def assemble_db_connection(cls, v: str) -> str:

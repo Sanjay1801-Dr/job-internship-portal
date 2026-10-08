@@ -13,6 +13,7 @@ import {
 import adminService from '../../services/adminService';
 import AdminNav from '../../components/admin/AdminNav';
 import PaginationControls from '../../components/search/PaginationControls';
+import { getSafeUrl } from '../../utils/url';
 
 export default function AdminCompaniesPage() {
   const [companies, setCompanies] = useState([]);
@@ -241,9 +242,9 @@ export default function AdminCompaniesPage() {
                             <div className="font-semibold text-white">{c.name}</div>
                             {c.website && (
                               <a
-                                href={c.website.startsWith('http') ? c.website : `https://${c.website}`}
+                                href={getSafeUrl(c.website)}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="text-[11px] text-indigo-400 hover:underline flex items-center gap-1"
                               >
                                 <span>{c.website.replace(/^https?:\/\//, '')}</span>

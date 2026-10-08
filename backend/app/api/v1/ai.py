@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.api.dependencies import get_current_active_user
+from app.core.rate_limiter import rate_limit_ai
 from app.models.user import User, UserRole
 from app.services.ai_service import ai_service
 from app.schemas.ai import (
@@ -42,6 +43,7 @@ def get_ai_status() -> AIStatusResponse:
     "/resumes/{resume_id}/analyze",
     response_model=ResumeAnalysisResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit_ai)],
     summary="Analyze Resume",
     description="Extracts technical skills, experience level, education, quality score, strengths, and improvement suggestions from candidate's resume.",
 )
@@ -121,6 +123,7 @@ def analyze_internship_skill_gap(
     "/recommendations/jobs",
     response_model=JobRecommendationResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit_ai)],
     summary="Get Personalized Job Recommendations",
     description="Returns top ranked active jobs for candidate based on AI match scoring.",
 )
@@ -136,6 +139,7 @@ def get_job_recommendations(
     "/recommendations/internships",
     response_model=InternshipRecommendationResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit_ai)],
     summary="Get Personalized Internship Recommendations",
     description="Returns top ranked active internships for candidate based on AI match scoring.",
 )

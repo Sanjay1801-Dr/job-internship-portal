@@ -1,5 +1,6 @@
 import React from 'react';
 import { Globe } from 'lucide-react';
+import { getSafeUrl } from '../../utils/url';
 
 export default function CompanySocialLinks({ company }) {
   if (!company) return null;
@@ -56,7 +57,7 @@ export default function CompanySocialLinks({ company }) {
       {activeLinks.map((link) => (
         <a
           key={link.name}
-          href={link.url}
+          href={getSafeUrl(link.url)}
           target="_blank"
           rel="noopener noreferrer"
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs font-medium transition-all duration-150 ${link.bg}`}
