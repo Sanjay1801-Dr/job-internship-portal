@@ -11,6 +11,11 @@ node_modules/
 .env.production.local
 *.env
 
+# Local Databases
+*.db
+*.sqlite
+*.sqlite3
+
 # Python / Virtual Environment
 __pycache__/
 *.py[cod]

@@ -1,156 +1,115 @@
 # CareerPulse Testing & Quality Assurance Guide
 
-**Phase 15: Comprehensive Test Strategy, Automation, and Security Verification**  
+**Phase 16: Production-Ready Test Strategy, Automation, and Quality Verification**  
 **Application**: Full-Stack Job & Internship Portal (CareerPulse)  
 
 ---
 
-## 1. Quick Commands
+## 1. Quick Verification Commands
 
-### Backend Tests
-```bash
-# Run entire test suite (302 tests)
-backend\.venv\Scripts\pytest backend/tests
+### Backend Automated Test Suite
+```powershell
+# Run the complete test suite (305 tests)
+cd backend
+.venv\Scripts\pytest
 
-# Run dedicated Phase 15 security suite (48 tests)
-backend\.venv\Scripts\pytest backend/tests/test_security.py -v
+# Run with verbose output and timing profile
+.venv\Scripts\pytest -v --durations=10
 
-# Run with verbose output and timing
-backend\.venv\Scripts\pytest backend/tests -v --durations=10
+# Run dedicated Phase 15 & 16 Security and System Configuration suite
+.venv\Scripts\pytest tests/test_security.py tests/test_api.py -v
 ```
 
-### Frontend Build & Lint
-```bash
+### Frontend Build & Linting Verification
+```powershell
 cd frontend
 
-# Run production build
+# Production SPA bundling
 npm run build
 
-# Run linter
+# Static analysis & linter (0 errors)
 npm run lint
 ```
 
+### Database Migration Head Verification
+```powershell
+cd backend
+.venv\Scripts\alembic heads
+# Expected output: f3c5d7e9b1a2 (head)
+```
+
 ---
 
-## 2. Test Architecture
+## 2. Test Architecture & Structure
 
-The testing suite is designed around isolated test execution, fast in-memory execution, and comprehensive regression prevention.
+The backend test suite is architected around isolated, in-memory execution using SQLite with foreign key enforcement and dynamic session mocking to prevent persistent disk side-effects.
 
 ```
 backend/tests/
-├── conftest.py                   # Global pytest fixtures & rate limiter reset
-├── test_security.py              # Phase 15 dedicated security test suite (48 tests)
-├── test_admin.py                 # Admin dashboard, audit metrics & moderation
-├── test_ai.py                    # NLP parsing, matching & recommendation tests
-├── test_api.py                   # API router integration & health checks
-├── test_application_tracking.py  # Application timelines, withdrawal & statuses
-├── test_applications.py          # Application submission & recruiter review
-├── test_auth.py                  # Authentication, JWT, Argon2id & roles
-├── test_company.py               # Company registration, profiles & completion
-├── test_database.py              # Database session, transactions & rollback
-├── test_notifications.py         # Notification dispatch, read states & preferences
-├── test_postings.py              # Job & internship CRUD, lifecycle & permissions
-├── test_profile.py               # Candidate profiles, education, experience, skills
-├── test_resumes.py               # Resume upload, magic bytes, storage & deletion
-├── test_schemas.py               # Pydantic schema validation & bounds
-├── test_search.py                # Multi-faceted search, filters & relevance
-└── test_v1_api.py                # V1 API router mounting & smoke tests
+├── conftest.py                   # Pytest fixtures & rate limiter state cleanup
+├── test_admin.py                 # Admin dashboard, audit metrics & moderation (32 tests)
+├── test_ai.py                    # NLP parsing, matching & recommendations (39 tests)
+├── test_api.py                   # API router integration, readiness & prod config (4 tests)
+├── test_application_tracking.py  # Application timelines, withdrawal & statuses (22 tests)
+├── test_applications.py          # Application submission & recruiter review (12 tests)
+├── test_auth.py                  # Authentication, JWT, Argon2id & roles (21 tests)
+├── test_company.py               # Company registration, profiles & completion (12 tests)
+├── test_database.py              # Database session, transactions & rollback (9 tests)
+├── test_notifications.py         # Notification dispatch, read states & preferences (34 tests)
+├── test_postings.py              # Job & internship CRUD, lifecycle & permissions (9 tests)
+├── test_profile.py               # Candidate profiles, education, experience, skills (9 tests)
+├── test_resumes.py               # Resume upload, magic bytes, storage & deletion (28 tests)
+├── test_schemas.py               # Pydantic schema validation & bounds (4 tests)
+├── test_search.py                # Multi-faceted search, filters & relevance (10 tests)
+├── test_security.py              # Security hardening, injections, path traversal (48 tests)
+└── test_v1_api.py                # V1 API router mounting, health & readiness (12 tests)
 ```
 
----
-
-## 3. SQLite In-Memory Test Isolation vs. PostgreSQL Production
-
-### SQLite Test Isolation
-- **Speed & Hermeticism**: Tests run in-memory using `sqlite:///:memory:` with `StaticPool` and `PRAGMA foreign_keys=ON`.
-- **Zero Local Footprint**: Tests execute independently without requiring an external PostgreSQL daemon or active network connections.
-- **Per-Test Database Lifecycle**: Fixtures invoke `Base.metadata.create_all(bind=engine)` and drop all tables on teardown, preventing state leakage between tests.
-- **Autouse Rate Limiter Reset**: `conftest.py` automatically clears all in-process sliding window rate limits before and after every test, preventing false-positive HTTP 429 throttling during rapid test execution while still enabling targeted rate limit tests.
-
-### PostgreSQL Production Architecture
-- **Data Engine**: PostgreSQL 15+ with standard ACID compliance.
-- **Connection Driver**: `psycopg2` with SQLAlchemy 2.0 connection pooling (`QueuePool`).
-- **Migrations**: Alembic manages schema versioning with sequential linear revisions (`alembic/versions/`).
-- **Data Types**: Native JSONB support (with fallback JSON in SQLite), indexed foreign keys, and cascading deletes.
+**Total Active Suite**: **305 Tests Passing** (100% pass rate).
 
 ---
 
-## 4. Security Test Coverage (`test_security.py`)
+## 3. Test Isolation & Design Patterns
 
-The Phase 15 dedicated test suite contains **48 high-value security tests** categorized across 10 critical domains:
-
-1. **Authentication Hardening (8 tests)**:
-   - Missing token rejection (401)
-   - Malformed bearer token handling (401)
-   - Forged signature rejection (401)
-   - Expired JWT token handling (401)
-   - Deactivated account blocked from authenticated APIs (403)
-   - Password hashes never exposed in `/me` or login responses
-   - Generic 401 response on invalid credentials to prevent account enumeration
-   - Jobseeker forbidden from recruiter management endpoints (403)
-
-2. **Authorization & IDOR Protection (10 tests)**:
-   - Candidate cannot view another user's details via `/users/{id}` (403)
-   - Admin oversight allows viewing user details without credential leaks (200)
-   - Candidate cannot view another candidate's resume metadata (403)
-   - Candidate cannot download another candidate's resume (403)
-   - Candidate cannot view another candidate's application (403)
-   - Candidate cannot withdraw another candidate's application (403)
-   - Recruiter cannot view applications for competitor companies (403)
-   - Recruiter cannot mutate postings of another company (403)
-   - Recruiter cannot modify another company's profile (403)
-   - Candidate cannot access another user's notifications (403)
-
-3. **Notification & Email Security (4 tests)**:
-   - Notification preferences strictly isolated between users
-   - Marking notifications as read enforces ownership (403)
-   - Email dispatch service redacts secrets and credentials
-   - Email delivery failure does not crash API endpoints
-
-4. **File Upload Security (6 tests)**:
-   - Path traversal in upload filenames sanitized to prevent directory escapes
-   - Null-byte poison filenames strictly rejected (422)
-   - Dangerous executable extensions (.exe, .php, .sh) rejected (422)
-   - Corrupted/spoofed PDF magic signature rejected (422)
-   - Corrupted/non-zip DOCX archives rejected (422)
-   - Oversized files (> 5MB) rejected with Payload Too Large (413)
-
-5. **Input Validation & Schemas (6 tests)**:
-   - Dangerous URI schemes (`javascript:`, `data:`) rejected in profile URLs (422)
-   - Negative pagination page numbers rejected (422)
-   - Unbounded pagination page sizes (> 100) rejected (422)
-   - Invalid enum values rejected (422)
-   - Oversized strings rejected according to max length constraints (422)
-   - Non-integer path identifiers rejected with clean validation error (422)
-
-6. **SQL Injection & Database Safety (3 tests)**:
-   - SQL injection query strings in keyword searches execute safely
-   - SQL wildcard character abuse (e.g. repeated `%`, `_`) executes safely
-   - Malicious sorting field names safely rejected by Enum schema validation and service fallback
-
-7. **Security Headers & CORS (3 tests)**:
-   - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-XSS-Protection` present on all responses
-   - Strict `Content-Security-Policy` header enforced
-   - Untrusted origins rejected by CORS middleware without wildcard exposure
-
-8. **AI Endpoint Security (3 tests)**:
-   - Candidate cannot analyze another candidate's resume (403)
-   - Recruiter forbidden from arbitrary candidate resume analysis (403)
-   - AI text processing safely bounded by `AI_MAX_TEXT_LENGTH`
-
-9. **Rate Limiting & Abuse Protection (3 tests)**:
-   - Exceeding configured rate limit returns HTTP 429 Too Many Requests
-   - HTTP 429 response includes standard `Retry-After` header
-   - Sliding window memory entries periodically pruned to prevent memory growth
-
-10. **Global Safe Error Handling (2 tests)**:
-    - Unhandled exceptions return sanitized HTTP 500 without leaking stack traces or internal paths
-    - Missing resources return clean HTTP 404 without internal server errors
+1. **In-Memory SQLite Engine**:
+   Tests run against an in-memory SQLite database instance (`sqlite:///:memory:`) configured with `StaticPool` and `PRAGMA foreign_keys = ON`.
+2. **Dynamic Dependency Overrides**:
+   FastAPI's dependency injection (`app.dependency_overrides[get_db]`) replaces the live database session with the isolated test session fixture.
+3. **Automatic Rate Limiter Reset**:
+   The `clean_rate_limits` autouse fixture in `conftest.py` executes before and after every test function, preventing 429 rate limit contamination across the suite.
+4. **File Storage Mocking**:
+   Resume upload tests write into a temporary, sandboxed scratch directory cleaned up after test completion.
 
 ---
 
-## 5. Known Limitations
+## 4. Production Configuration & Security Testing
 
-1. **In-Process Rate Limiter**: The current rate limiter runs in-process in Python application memory. In single-instance deployments, this is optimal and dependency-free. In horizontally scaled multi-worker or multi-server production environments, rate limiting should be backed by Redis or handled upstream via an API Gateway or Reverse Proxy (e.g., NGINX, Cloudflare).
-2. **Local AI Execution**: NLP analysis and recommendation scoring run locally via Python text processing and regex heuristics without paid external APIs. High concurrency may benefit from background worker queuing if scaled to millions of users.
-3. **Local File Storage**: Resume storage defaults to local filesystem storage (`storage/resumes`). For distributed container deployments (Kubernetes, AWS ECS), storage should map to an S3-compatible object store or shared NFS volume.
+The test suite validates defense-in-depth security properties:
+- **Production Settings Validation**: Asserts that `ENVIRONMENT=production` fails safely if `SECRET_KEY` is default/weak or if `DATABASE_URL` targets localhost or SQLite.
+- **Health & Readiness Endpoints**:
+  - `GET /api/health` asserts service name, version, and database status without exposing credentials or internal paths.
+  - `GET /api/ready` confirms dependency availability and reports HTTP 503 if the database is unreachable.
+- **Cryptographic Security**: Confirms password hashing adheres to Argon2id and JWT signing uses HS256 with timestamp bounds.
+- **Upload Hardening**: Enforces magic-byte verification (PDF `%PDF-` signature and ZIP/DOCX signatures), rejecting executable masquerades or corrupt files.
+- **Authorization & Ownership**: Proves that candidate resumes and application notes cannot be accessed or manipulated by unauthorized roles or other users.
+
+---
+
+## 5. Post-Deployment Smoke Testing Checklist
+
+When deploying to staging or production, execute this rapid smoke test sequence:
+
+| Step | Target Endpoint / Action | Expected Result |
+| :--- | :--- | :--- |
+| **1. Liveness Probe** | `GET /api/health` | HTTP 200, `status: "healthy"` |
+| **2. Readiness Probe** | `GET /api/ready` | HTTP 200, `status: "ready"` |
+| **3. Registration** | `POST /api/v1/auth/register` | HTTP 201, User created |
+| **4. Authentication** | `POST /api/v1/auth/login` | HTTP 200, JWT token returned |
+| **5. Candidate Profile**| `GET /api/v1/profile/me` | HTTP 200 with profile structure |
+| **6. Job Search** | `GET /api/v1/jobs` | HTTP 200 with paginated postings |
+| **7. Resume Upload** | `POST /api/v1/resumes/upload` | HTTP 201, Resume metadata stored |
+| **8. AI Analysis** | `POST /api/v1/ai/analyze-resume` | HTTP 200, Extracted skills & score |
+| **9. Application** | `POST /api/v1/applications` | HTTP 201, Status `APPLIED` |
+| **10. Notifications**| `GET /api/v1/notifications` | HTTP 200 with unread notification |
+| **11. Recruiter View**| `GET /api/v1/applications/recruiter` | HTTP 200 listing received application |
+| **12. Admin Stats** | `GET /api/v1/admin/stats` | HTTP 200 with aggregate metrics |

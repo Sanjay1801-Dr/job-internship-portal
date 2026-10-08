@@ -49,7 +49,7 @@ export default function Footer() {
               </li>
               <li>
                 <a 
-                  href="http://localhost:8000/docs" 
+                  href={`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/docs`} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="hover:text-indigo-400 transition-colors inline-flex items-center gap-1"
@@ -63,21 +63,22 @@ export default function Footer() {
           {/* Development Status */}
           <div>
             <h4 className="text-sm font-semibold text-slate-200 uppercase tracking-wider mb-4">
-              Development Phase
+              Platform Status
             </h4>
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs space-y-1.5">
               <div className="flex items-center justify-between text-slate-300 font-medium">
-                <span>Current Stage</span>
-                <span className="text-indigo-400 font-semibold">Phase 1</span>
+                <span>Stage</span>
+                <span className="text-emerald-400 font-semibold">Production Ready</span>
               </div>
               <p className="text-slate-400">
-                Foundation &amp; Initial Architecture Setup.
+                Full-Stack Job &amp; Internship Platform v1.0.0
               </p>
               <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-500">
-                Phase 2: Database &amp; Auth (Upcoming)
+                All 16 Development Phases Complete
               </div>
             </div>
           </div>
+
         </div>
 
         {/* Bottom bar */}

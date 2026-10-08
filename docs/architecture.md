@@ -36,7 +36,7 @@ erDiagram
     COMPANIES ||--o{ USERS : employs_recruiters
     COMPANIES ||--o{ JOBS : posts
     COMPANIES ||--o{ INTERNSHIPS : hosts
-    JOENS ||--o{ APPLICATIONS : receives
+    JOBS ||--o{ APPLICATIONS : receives
     JOBS ||--o{ SAVED_JOBS : bookmarked_in
     INTERNSHIPS ||--o{ APPLICATIONS : receives
     RESUMES ||--o{ APPLICATIONS : attached_to
@@ -806,4 +806,165 @@ Phase 14 implements a unified notification and email alert system. All notificat
 ### 14.6 Test Suite Validation
 - **Phase 14 Test Suite (`backend/tests/test_notifications.py`)**: **34 comprehensive tests** (100% pass rate).
 - **Full Backend Regression**: **254 total tests passing** with 0 failures across all 14 phases.
+
+---
+
+## 15. Phase 15: Security Hardening & Abuse Prevention Architecture
+
+### 15.1 Defense-in-Depth Security Layers
+1. **Cryptographic Identity Verification**:
+   - `Argon2id` password hashing algorithm (`argon2-cffi`) with secure memory-hard and time-cost parameters.
+   - `HS256` signed JWT access tokens with short-lived expiration windows (default 60 minutes) and strict audience/issuer bounds.
+2. **Volumetric Abuse & Rate Limiting**:
+   - Sliding-window in-process rate limiter (`backend/app/core/rate_limiter.py`) protecting critical entrypoints:
+     - Authentication (`/login`: 15/min, `/register`: 10/min)
+     - File Uploads (`/resumes/upload`: 20/min)
+     - Heavy NLP Computations (`/ai/*`: 30/min)
+3. **HTTP Defense-in-Depth Middleware**:
+   - Custom `SecurityHeadersMiddleware` enforcing:
+     - `X-Content-Type-Options: nosniff` (mitigating MIME-sniffing attacks)
+     - `X-Frame-Options: DENY` (preventing clickjacking)
+     - `Strict-Transport-Security` (forcing HTTPS transport)
+     - `Content-Security-Policy` and `Referrer-Policy: strict-origin-when-cross-origin`
+4. **File Upload Security & Magic Byte Inspection**:
+   - Resumes verified via file signature / magic bytes (`%PDF-` for PDF, `PK\x03\x04` for DOCX) rather than untrusted client-supplied MIME headers.
+   - Strict 5MB file ceiling and null-byte filename path traversal defenses.
+   - Stored with randomly generated UUID filenames in private, sandboxed filesystem storage.
+5. **Authorization & RBAC Enforcement**:
+   - Declarative role hierarchy (`JOB_SEEKER`, `RECRUITER`, `ADMIN`).
+   - Strict object ownership guards preventing IDOR (Insecure Direct Object Reference) vulnerabilities on resumes, profiles, and applications.
+
+---
+
+## 16. Phase 16: Production Deployment Architecture & System Lifecycle
+
+### 16.1 High-Level System Architecture
+```mermaid
+graph TD
+    Client["React 19 SPA (Vite + Tailwind)"] -->|HTTPS / REST| Gate["FastAPI Gateway (Uvicorn)"]
+    Gate --> MidSec["Security Headers & CORS Middleware"]
+    MidSec --> RL["Sliding-Window Rate Limiter"]
+    RL --> Router["API Router (/api/v1)"]
+    
+    Router --> AuthSvc["Auth & Security (Argon2id + JWT)"]
+    Router --> PostSvc["Jobs & Internships Service"]
+    Router --> AppSvc["Application Lifecycle Engine"]
+    Router --> ResumeSvc["Resume Validation & Parser"]
+    Router --> AISvc["AI Matching & Skill Gap (scikit-learn)"]
+    Router --> NotifSvc["Notification & SMTP Email Service"]
+    
+    AuthSvc --> DB[(PostgreSQL 14+)]
+    PostSvc --> DB
+    AppSvc --> DB
+    ResumeSvc --> Storage[("Sandboxed Resume Storage")]
+    ResumeSvc --> DB
+    AISvc --> DB
+    NotifSvc --> DB
+    NotifSvc --> SMTP["External SMTP Server"]
+```
+
+### 16.2 Authentication & Token Verification Flow
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Client (Browser)
+    participant API as FastAPI Auth Router
+    participant Sec as Security Service
+    participant DB as PostgreSQL Database
+
+    User->>API: POST /api/v1/auth/login (email, password)
+    API->>DB: Query User by email
+    DB-->>API: Return User entity & Argon2id hash
+    API->>Sec: Verify password against Argon2id hash
+    alt Invalid Credentials
+        Sec-->>API: Verification Failed
+        API-->>User: 401 Unauthorized ("Invalid credentials")
+    else Valid Credentials
+        Sec-->>API: Password Verified
+        API->>Sec: Generate JWT Access Token (HS256, exp: 60m)
+        Sec-->>API: Signed JWT Token
+        API-->>User: 200 OK {access_token, token_type: "bearer", user}
+    end
+
+    User->>API: Subsequent Request + Header Authorization: Bearer <token>
+    API->>Sec: Decode & validate JWT claims
+    Sec-->>API: Extracted user_id & role
+    API->>API: Enforce Role-Based Access Control (RBAC)
+    API-->>User: 200 OK (Protected Resource)
+```
+
+### 16.3 Application Lifecycle & State Transitions
+```mermaid
+stateDiagram-v2
+    [*] --> APPLIED : Candidate Submits Application
+    APPLIED --> UNDER_REVIEW : Recruiter Opens & Reviews Resume
+    APPLIED --> WITHDRAWN : Candidate Withdraws
+    UNDER_REVIEW --> INTERVIEWING : Recruiter Schedules Interview
+    UNDER_REVIEW --> REJECTED : Not Selected
+    UNDER_REVIEW --> WITHDRAWN : Candidate Withdraws
+    INTERVIEWING --> OFFERED : Candidate Selected
+    INTERVIEWING --> REJECTED : Not Selected
+    INTERVIEWING --> WITHDRAWN : Candidate Withdraws
+    OFFERED --> [*] : Candidate Accepts / Hired
+    REJECTED --> [*] : Candidate Notified
+    WITHDRAWN --> [*] : Application Closed
+```
+
+### 16.4 AI Explainable Resume Matching Flow
+```mermaid
+flowchart TD
+    A["Raw Resume Text (Extracted PDF/DOCX)"] --> B["Deterministic Tokenization & Normalization"]
+    C["Job Description & Requirements"] --> D["Deterministic Tokenization & Normalization"]
+    
+    B --> E["TF-IDF Vectorizer"]
+    D --> E
+    
+    E --> F["Compute Cosine Similarity (scikit-learn)"]
+    B --> G["Extract Candidate Skills"]
+    D --> H["Extract Required Job Skills"]
+    
+    G --> I["Skill-Gap Analysis"]
+    H --> I
+    
+    F --> J["Weighted Match Formulation"]
+    I --> J
+    
+    J --> K["Structured Explainable Report"]
+    K --> L["Match Percentage (e.g. 84%)"]
+    K --> M["Matched Technical Skills"]
+    K --> N["Missing Skill Recommendations"]
+```
+
+### 16.5 Production Deployment Topology
+```mermaid
+graph LR
+    subgraph Edge["Client Delivery (Vercel Edge Network)"]
+        SPA["React 19 Static Bundle (dist/)"]
+        Rewrite["vercel.json SPA Rewrites"]
+    end
+
+    subgraph Cloud["Backend Compute (Render / Railway)"]
+        Uvicorn["Uvicorn ASGI Server (0.0.0.0:$PORT)"]
+        FastAPI["FastAPI Web Application"]
+        Alembic["Alembic Auto-Migration on Build"]
+        LocalStorage["Sandboxed Local Resume Volume"]
+    end
+
+    subgraph ManagedData["Managed Database Tier (PostgreSQL)"]
+        Postgres[(Managed PostgreSQL 14+ with SSL)]
+    end
+
+    SPA -->|HTTPS REST API Requests| Uvicorn
+    Uvicorn --> FastAPI
+    FastAPI -->|psycopg2 pool_pre_ping| Postgres
+    FastAPI --> LocalStorage
+    Alembic -->|Linear Schema Upgrades| Postgres
+```
+
+### 16.6 Production Fail-Safe Configuration
+- **Pydantic Model Validator**: Fails safely during startup if `ENVIRONMENT=production` and `SECRET_KEY` is unchanged, `DATABASE_URL` targets localhost or SQLite, or `ALLOWED_ORIGINS` is wildcarded.
+- **Health Probes**:
+  - `/api/health`: Safe liveness probe reporting service status and version without leaking internal paths or secrets.
+  - `/api/ready`: Readiness probe verifying live database connectivity (`SELECT 1`) returning HTTP 200 when ready and HTTP 503 when dependencies are unreachable.
+
 

@@ -93,6 +93,23 @@ def test_v1_health_check(client: TestClient):
     assert data["status"] == "healthy"
     assert data["service"] == "Job & Internship Portal API"
     assert "version" in data
+    assert data["database"] == "connected"
+    # Ensure sensitive credentials and secrets are not leaked
+    assert "password" not in str(data).lower()
+    assert "secret" not in str(data).lower()
+
+
+def test_v1_readiness_check(client: TestClient):
+    response = client.get("/api/v1/ready")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "ready"
+    assert data["database"] == "connected"
+    assert data["service"] == "Job & Internship Portal API"
+    assert "version" in data
+    assert "password" not in str(data).lower()
+    assert "secret" not in str(data).lower()
+
 
 
 # ==============================================================================
